@@ -1,3 +1,4 @@
+// ThreeOneOSSix/helpers/DevicePatchService.swift
 import Foundation
 
 enum DevicePatchService {
@@ -106,11 +107,18 @@ enum DevicePatchService {
         writable: Bool = true,
         operation: ([String: URL]) throws -> T
     ) throws -> T {
+        // Force a cold cache on every patch write. The 60 s worse_query
+        // identifier-map TTL and the token LRU are dropped here, before any
+        // grant is issued, so apply and restore can run back-to-back.
+        SandboxAccess.invalidateWorseQueryCache()
+        SandboxAccess.invalidateProbeCache()
+
         do {
             return try perform(bundleIDs: bundleIDs, writable: writable, operation: operation)
         } catch {
             guard shouldRetry(error) else { throw error }
             SandboxAccess.invalidateWorseQueryCache()
+            SandboxAccess.invalidateProbeCache()
             return try perform(bundleIDs: bundleIDs, writable: writable, operation: operation)
         }
     }
@@ -150,6 +158,65 @@ enum DevicePatchService {
         guard let first = paths.first else { return try body() }
         return try SandboxAccess.withGrant(directory: first, writable: writable) {
             try withGrants(Array(paths.dropFirst()), writable: writable, body: body)
+        }
+    }
+}
+
+extension DevicePatchService {
+    enum CycleTestError: Error {
+        case invalidCycleCount
+    }
+
+    struct CycleReport: Sendable {
+        let cycle: Int
+        let receiptID: UUID
+        let restored: Bool
+    }
+
+    /// Lobby→training cadence. No Task.sleep remains: the 60 s identifier-map
+    /// TTL and the 10 s filesystem-list TTL are replaced by explicit cache
+    /// drops in withResolvedContainers.
+    static func runFastCycles(
+        project: PatchProject,
+        cycles: Int = 3,
+        leaveLastApplied: Bool = false,
+        progress: @escaping (String) -> Void,
+        completion: @escaping (Result<[CycleReport], Error>) -> Void
+    ) {
+        Task.detached(priority: .userInitiated) {
+            do {
+                guard (1...10).contains(cycles) else {
+                    throw CycleTestError.invalidCycleCount
+                }
+
+                var reports: [CycleReport] = []
+
+                for cycle in 1...cycles {
+                    await MainActor.run { progress("apply \(cycle)") }
+                    let receipt = try apply(project: project)
+
+                    await MainActor.run { progress("restore \(cycle)") }
+                    // Same path as the UI's "Restore Anyway": snapshot the
+                    // current state first, roll everything back on failure.
+                    try restore(receipt: receipt, allowChangedTargets: true)
+
+                    reports.append(
+                        CycleReport(cycle: cycle, receiptID: receipt.id, restored: true)
+                    )
+                }
+
+                if leaveLastApplied {
+                    await MainActor.run { progress("final apply") }
+                    let receipt = try apply(project: project)
+                    reports.append(
+                        CycleReport(cycle: cycles + 1, receiptID: receipt.id, restored: false)
+                    )
+                }
+
+                await MainActor.run { completion(.success(reports)) }
+            } catch {
+                await MainActor.run { completion(.failure(error)) }
+            }
         }
     }
 }
