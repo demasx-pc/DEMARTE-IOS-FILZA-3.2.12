@@ -165,7 +165,7 @@ struct ThreeOneOSSixApp: App {
                 // probe per 30 minutes; failures stay silent here.
                 checkForUpdateThrottled()
             }
-            .onOpenURL { url in
+                        .onOpenURL { url in
                 // Config backup packages (.3106cfg) route to the migration
                 // importer; everything else stays on the patch-package path.
                 if url.isFileURL,
@@ -174,10 +174,9 @@ struct ThreeOneOSSixApp: App {
                     return
                 }
                 patchDraftCoordinator.presentImport(url)
-                        } else {
+            }
+            } else {
                 TelaLoginView()
-             }
-                        
             }
         }
     }
