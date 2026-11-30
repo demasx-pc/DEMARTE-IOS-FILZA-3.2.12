@@ -11,8 +11,20 @@ struct FeatureHubView: View {
     // Page-level single entrance: the whole card list fades/slides in once.
     // Per-row @State animations would replay when List recycles rows.
     @State private var entranceShown = false
+
+    /// Advanced tools section (files, search, cleaner, backups, Wi-Fi, ad
+    /// blocker, save backups, file replace, migration).
     private let mostrarFerramentasAvancadas = false
+
+    /// Whole "Device personalisation" section, header included. The `if` has
+    /// to wrap the `Section`, not its contents, otherwise the header stays on
+    /// screen with no rows under it.
     private let mostrarPersonalizacaoDispositivo = false
+
+    /// Acknowledgements row inside "About". The page, its attribution and
+    /// NOTICE.md stay in the bundle either way.
+    private let mostrarAgradecimentos = false
+
     let onSelectTab: (AppSection) -> Void
     let onOpenSettings: () -> Void
     let onOpenLogs: () -> Void
@@ -41,8 +53,8 @@ struct FeatureHubView: View {
                     Text(language.text("home.status"))
                 }
 
-                Section {
-                    if mostrarPersonalizacaoDispositivo {
+                if mostrarPersonalizacaoDispositivo {
+                    Section {
                         NavigationLink {
                             GestaltCardsView()
                         } label: {
@@ -105,12 +117,14 @@ struct FeatureHubView: View {
                                 icon: "photo.on.rectangle.angled"
                             )
                         }
+                    } header: {
+                        Text(language.text("home.section.device"))
                     }
-                } header: {
-                    Text(language.text("home.section.device"))
                 }
 
                 Section {
+                    // Always visible and never behind a flag: this card is the
+                    // only entry point to the patch workflow.
                     NavigationLink {
                         PatchProjectsView(
                             onOpenSettings: onOpenSettings,
@@ -276,14 +290,16 @@ struct FeatureHubView: View {
                         )
                     }
 
-                    NavigationLink {
-                        AcknowledgementsView()
-                    } label: {
-                        card(
-                            "home.card.ack",
-                            detail: "home.card.ack_detail",
-                            icon: "heart.text.square.fill"
-                        )
+                    if mostrarAgradecimentos {
+                        NavigationLink {
+                            AcknowledgementsView()
+                        } label: {
+                            card(
+                                "home.card.ack",
+                                detail: "home.card.ack_detail",
+                                icon: "heart.text.square.fill"
+                            )
+                        }
                     }
 
                     RespringButton()
