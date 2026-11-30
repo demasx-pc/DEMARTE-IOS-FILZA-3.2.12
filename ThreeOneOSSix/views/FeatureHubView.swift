@@ -120,6 +120,7 @@ struct FeatureHubView: View {
                         )
                     }
 
+           if mostrarFerramentasAvancadas {
                     NavigationLink {
                         RepositoryNewView(
                             onOpenSettings: onOpenSettings,
@@ -145,10 +146,12 @@ struct FeatureHubView: View {
                             icon: "shippingbox.fill"
                         )
                     }
+                    }                    
                 } header: {
                     Text(language.text("home.section.apps"))
                 }
 
+                 if mostrarFerramentasAvancadas {
                 Section {
                     Button {
                         onSelectTab(.files)
@@ -256,6 +259,7 @@ struct FeatureHubView: View {
                 } header: {
                     Text(language.text("home.section.data"))
                 }
+                                }
 
                 Section {
                     NavigationLink {
