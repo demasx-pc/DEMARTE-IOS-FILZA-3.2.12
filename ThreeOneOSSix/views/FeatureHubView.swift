@@ -120,7 +120,7 @@ struct FeatureHubView: View {
                         )
                     }
 
-           if mostrarFerramentasAvancadas {
+                    if mostrarFerramentasAvancadas {
                     NavigationLink {
                         RepositoryNewView(
                             onOpenSettings: onOpenSettings,
