@@ -1649,15 +1649,34 @@ expect(LanguageResolver.resolve(preferred: ["ko-KR", "en-US"]) == "ko",
 expect(LanguageResolver.resolve(preferred: ["ja-JP", "vi-VN"]) == "vi",
        "unknown first entry falls through to the next known one")
 
-// seedIfNeeded must never overwrite an explicit choice made in Settings.
+// seedIfNeeded: a fresh install starts in Brazilian Portuguese.
 let resolverDefaults = UserDefaults(suiteName: "languageResolverTest")!
 resolverDefaults.removePersistentDomain(forName: "languageResolverTest")
-LanguageResolver.seedIfNeeded(defaults: resolverDefaults, preferred: ["ko-KR"], storageKey: "appLanguage")
-expect(resolverDefaults.string(forKey: "appLanguage") == "ko", "seed writes the resolved language")
-resolverDefaults.set("vi", forKey: "appLanguage")
-LanguageResolver.seedIfNeeded(defaults: resolverDefaults, preferred: ["ko-KR"], storageKey: "appLanguage")
-expect(resolverDefaults.string(forKey: "appLanguage") == "vi",
-       "seed does not overwrite an existing explicit choice")
+LanguageResolver.seedIfNeeded(defaults: resolverDefaults,
+                              storageKey: "appLanguage",
+                              migrationKey: "appLanguage.defaultMigration")
+expect(resolverDefaults.string(forKey: "appLanguage") == "pt-BR",
+       "fresh install seeds pt-BR")
+
+// One-time migration: an install seeded by the old default (`en`) moves once.
+let resolverMigration = UserDefaults(suiteName: "languageResolverMigrationTest")!
+resolverMigration.removePersistentDomain(forName: "languageResolverMigrationTest")
+resolverMigration.set("en", forKey: "appLanguage")
+LanguageResolver.seedIfNeeded(defaults: resolverMigration,
+                              storageKey: "appLanguage",
+                              migrationKey: "appLanguage.defaultMigration")
+expect(resolverMigration.string(forKey: "appLanguage") == "pt-BR",
+       "install seeded by the old default migrates once to pt-BR")
+
+// After the migration flag is stored, an explicit choice is never overwritten.
+resolverMigration.set("en", forKey: "appLanguage")
+LanguageResolver.seedIfNeeded(defaults: resolverMigration,
+                              storageKey: "appLanguage",
+                              migrationKey: "appLanguage.defaultMigration")
+expect(resolverMigration.string(forKey: "appLanguage") == "en",
+       "seed does not overwrite a choice made after migration")
+resolverMigration.removePersistentDomain(forName: "languageResolverMigrationTest")
+
 resolverDefaults.removePersistentDomain(forName: "languageResolverTest")
 
 // MARK: - OnboardingStore (F-03)
