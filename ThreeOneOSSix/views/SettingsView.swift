@@ -76,7 +76,7 @@ struct SettingsView: View {
                     // section header, which is also the platform idiom for a
                     // list this long.
                     Picker(language.text("settings.language"), selection: $languageCode) {
-                        ForEach(AppLanguage.allCases) { option in
+                        ForEach(AppLanguage.selectableLanguages) { option in
                             Text(option.displayName).tag(option.rawValue)
                         }
                     }
