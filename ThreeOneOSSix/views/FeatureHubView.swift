@@ -11,6 +11,7 @@ struct FeatureHubView: View {
     // Page-level single entrance: the whole card list fades/slides in once.
     // Per-row @State animations would replay when List recycles rows.
     @State private var entranceShown = false
+    private let mostrarFerramentasAvancadas = false
     let onSelectTab: (AppSection) -> Void
     let onOpenSettings: () -> Void
     let onOpenLogs: () -> Void
