@@ -5,6 +5,7 @@ import Foundation
 /// - `kernel`: iOS 17/18 kernel exploit chain (unchanged from 3105).
 /// - `badQuery`: the original bad_query grant for iOS 26.0–26.6.1.
 /// - `worseQuery`: worse_query sandbox escape for iOS 26.7+ and 27.x.
+/// - `unsupported`: no backend for this OS/build.
 enum SandboxBackend: String {
     case kernel
     case badQuery
@@ -199,6 +200,35 @@ enum SandboxAccess {
         return ok
     }
 
+    /// Reset without the caller-side throttle. A concrete -6/-7/-8 is a direct
+    /// signal that the token or the Caches swap is broken; a repair from the
+    /// last 60 seconds must not suppress the one that fixes this grant.
+    @discardableResult
+    private static func resetAccessCacheForGrantRecovery() -> Bool {
+        repairLock.lock()
+        defer { repairLock.unlock() }
+        lastRepairAt = Date()
+        let ok = worse_query_reset_access_cache()
+        if ok {
+            invalidateProbeCache()
+            log("sandbox: access cache reset by grant recovery")
+        } else {
+            log("sandbox: grant-recovery cache reset failed — Settings → Reset Access Cache")
+        }
+        return ok
+    }
+
+    /// -8 means the system issued a token but WQTokenSatisfies could not open
+    /// the target with it. The cached entry then reproduces -8 on every grant,
+    /// which is why the failure appears only after the cache has warmed up.
+    private static func recoverFromTokenFailure() -> Bool {
+        worse_query_forget_all()
+        probeCacheLock.lock()
+        probeCache = nil
+        probeCacheLock.unlock()
+        return resetAccessCacheForGrantRecovery()
+    }
+
     static func grant(path: String, writable: Bool = false) -> Int64 {
         let clean = path.hasSuffix("/") && path.count > 1 ? String(path.dropLast()) : path
         var handle: Int64
@@ -216,6 +246,13 @@ enum SandboxAccess {
             // -5 = the App Group's Library/Caches is in a state the swap
             // cannot start from. Repair once (throttled) and ask again.
             if handle == -5, repairAccessCacheIfNeeded() {
+                pathC = clean.utf8CString.map { Int8($0) }
+                handle = writable ? worse_query_grant_ex(&pathC, 1) : worse_query_grant(&pathC)
+            }
+            // -6/-7 = no token issued; -8 = token issued but cannot open the
+            // target. Re-query with a cold token cache and a fresh Caches swap.
+            if handle == -6 || handle == -7 || handle == -8 {
+                _ = recoverFromTokenFailure()
                 pathC = clean.utf8CString.map { Int8($0) }
                 handle = writable ? worse_query_grant_ex(&pathC, 1) : worse_query_grant(&pathC)
             }
