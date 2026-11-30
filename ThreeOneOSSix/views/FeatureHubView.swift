@@ -12,6 +12,7 @@ struct FeatureHubView: View {
     // Per-row @State animations would replay when List recycles rows.
     @State private var entranceShown = false
     private let mostrarFerramentasAvancadas = false
+    private let mostrarPersonalizacaoDispositivo = false
     let onSelectTab: (AppSection) -> Void
     let onOpenSettings: () -> Void
     let onOpenLogs: () -> Void
