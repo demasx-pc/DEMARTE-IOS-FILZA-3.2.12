@@ -15,8 +15,21 @@ enum LanguageResolver {
     static let brazilianPortuguese = "pt-BR"
     static let english = "en"
 
+    /// First-run language for this build. The device locale is no longer
+    /// consulted: 3106 ships Portuguese as the default UI language, and the
+    /// user can still pick English in Settings.
+    static let defaultLanguage = brazilianPortuguese
+
+    /// Bumped when the shipped default changes. Installs seeded by an older
+    /// default are moved to `defaultLanguage` exactly once, then the stored
+    /// value is authoritative again.
+    static let defaultMigrationVersion = 1
+
     /// Closest shipped language for an ordered preference list
     /// (`Locale.preferredLanguages`). English is the documented fallback.
+    ///
+    /// Kept for tests and for any future "follow the system" mode; the launch
+    /// path no longer calls it, because the default is now fixed.
     ///
     /// Iteration order is the caller's order, not the order of the checks
     /// below: `preferredLanguages` puts the user's current system language
@@ -46,15 +59,29 @@ enum LanguageResolver {
         return english
     }
 
-    /// Writes the resolved language on first launch only.
+    /// Seeds the stored UI language. Called from `ThreeOneOSSixApp.init()` so
+    /// the very first body already renders in the right language.
     ///
-    /// A stored value always wins: the user may have picked a language in
-    /// Settings that differs from the system language, and re-deriving it on
-    /// every launch would silently undo that choice.
+    /// Precedence:
+    /// 1. No stored value  → `defaultLanguage` (pt-BR).
+    /// 2. Stored value, migration not yet applied → `defaultLanguage` once.
+    /// 3. Stored value, migration applied → untouched. A choice made in
+    ///    Settings always wins from then on.
+    ///
+    /// The migration exists because earlier builds seeded from the device
+    /// locale and therefore stored `en` on English devices. Removing the
+    /// `applied < migrationVersion` branch keeps those installs on English and
+    /// only affects fresh installs.
     static func seedIfNeeded(defaults: UserDefaults = .standard,
-                             preferred: [String] = Locale.preferredLanguages,
-                             storageKey: String = "appLanguage") {
-        guard defaults.string(forKey: storageKey) == nil else { return }
-        defaults.set(resolve(preferred: preferred), forKey: storageKey)
+                             storageKey: String = "appLanguage",
+                             migrationKey: String = "appLanguage.defaultMigration",
+                             migrationVersion: Int = LanguageResolver.defaultMigrationVersion) {
+        let stored = defaults.string(forKey: storageKey)
+        let applied = defaults.integer(forKey: migrationKey)
+
+        if stored == nil || applied < migrationVersion {
+            defaults.set(defaultLanguage, forKey: storageKey)
+        }
+        defaults.set(migrationVersion, forKey: migrationKey)
     }
 }
