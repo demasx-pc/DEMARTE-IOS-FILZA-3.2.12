@@ -12,6 +12,7 @@ enum LanguageResolver {
     static let simplifiedChinese = "zh-Hans"
     static let korean = "ko"
     static let vietnamese = "vi"
+    static let brazilianPortuguese = "pt-BR"
     static let english = "en"
 
     /// Closest shipped language for an ordered preference list
@@ -25,7 +26,9 @@ enum LanguageResolver {
     ///
     /// Chinese variants all collapse to Simplified: 3106 ships no Traditional
     /// bundle, so a zh-Hant reader gets more from Simplified than from a
-    /// language they cannot read.
+    /// language they cannot read. Portuguese collapses to pt-BR for the same
+    /// reason: there is no pt-PT bundle, and either regional bundle reads
+    /// better than English.
     static func resolve(preferred: [String]) -> String {
         for raw in preferred {
             // Region-qualified tags ("zh-Hant-TW") and bare ones ("ko") both
@@ -37,6 +40,7 @@ enum LanguageResolver {
             if language.hasPrefix("zh") { return simplifiedChinese }
             if language.hasPrefix("ko") { return korean }
             if language.hasPrefix("vi") { return vietnamese }
+            if language.hasPrefix("pt") { return brazilianPortuguese }
             if language.hasPrefix("en") { return english }
         }
         return english
