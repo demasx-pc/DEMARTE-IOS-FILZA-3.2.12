@@ -4,9 +4,19 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     static let storageKey = "appLanguage"
 
     case english = "en"
+    case brazilianPortuguese = "pt-BR"
     case vietnamese = "vi"
     case simplifiedChinese = "zh-Hans"
     case korean = "ko"
+
+    /// Languages offered in Settings. `allCases` still carries every shipped
+    /// bundle so a previously stored `vi`/`zh-Hans`/`ko` keeps resolving
+    /// instead of silently snapping to English; the picker just stops
+    /// offering them.
+    static let selectableLanguages: [AppLanguage] = [
+        .english,
+        .brazilianPortuguese
+    ]
 
     var id: String { rawValue }
     var locale: Locale { Locale(identifier: rawValue) }
@@ -14,6 +24,7 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     var displayName: String {
         switch self {
         case .english: return "English"
+        case .brazilianPortuguese: return "Português (Brasil)"
         case .vietnamese: return "Tiếng Việt"
         case .simplifiedChinese: return "简体中文"
         case .korean: return "한국어"
