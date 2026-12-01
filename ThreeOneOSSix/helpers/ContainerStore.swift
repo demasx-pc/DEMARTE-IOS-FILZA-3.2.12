@@ -449,10 +449,11 @@ enum ContainerStore {
 
     private static let launchServicesSnapshotLock = NSLock()
     private static let launchServicesCatalogLock = NSLock()
-    private static var launchServicesSnapshotCache: (signature: String, snapshot: LaunchServicesSnapshot?)?
+    private static var launchServicesSnapshotCache: (signature: String, snapshot: LaunchServicesSnapshot?, builtAt: Date)?
     private static var launchServicesActiveCandidate: LaunchServicesStoreCandidate?
     private static var launchServicesSnapshotMissAt: Date?
     private static let launchServicesSnapshotMissRetry: TimeInterval = 60 * 60
+    private static let launchServicesSnapshotFastTTL: TimeInterval = 120
 
     private static let launchServicesStorePathKey = "browser.launchServicesStorePath"
     private static let launchServicesStoreMissKey = "browser.launchServicesStoreMissedAt"
@@ -488,10 +489,18 @@ enum ContainerStore {
            now.timeIntervalSince(missAt) < launchServicesSnapshotMissRetry {
             return nil
         }
-        if launchServicesSnapshotCache == nil,
+                if launchServicesSnapshotCache == nil,
            let missedAt = UserDefaults.standard.object(forKey: launchServicesStoreMissKey) as? Date,
            now.timeIntervalSince(missedAt) < launchServicesStoreMissRetry {
             return nil
+        }
+
+        // Hot-path: a snapshot built moments ago is reused as-is so that
+        // apply → inspect → restore share one daemon-root scan instead of
+        // paying the ~7.8 s LaunchServices candidate walk three times.
+        if let cached = launchServicesSnapshotCache,
+           now.timeIntervalSince(cached.builtAt) < launchServicesSnapshotFastTTL {
+            return cached.snapshot
         }
 
         let candidates = launchServicesStoreCandidates()
@@ -521,16 +530,16 @@ enum ContainerStore {
         guard let data = try? Data(contentsOf: newest.url, options: .mappedIfSafe),
               data.count <= LaunchServicesStore.maximumStoreBytes else {
             log("browser: LaunchServices store read failed \(newest.url.lastPathComponent)")
-            launchServicesSnapshotCache = (signature, nil)
+            launchServicesSnapshotCache = (signature, nil, Date())
             return nil
         }
         guard let snapshot = LaunchServicesStore.parse(data) else {
             log("browser: LaunchServices store parse failed \(newest.url.lastPathComponent) bytes=\(data.count)")
-            launchServicesSnapshotCache = (signature, nil)
+            launchServicesSnapshotCache = (signature, nil, Date())
             return nil
         }
 
-        launchServicesSnapshotCache = (signature, snapshot)
+        launchServicesSnapshotCache = (signature, snapshot, Date())
         launchServicesSnapshotMissAt = nil
         log("browser: LaunchServices layout=\(snapshot.layoutLabel) containers=\(snapshot.mappedContainerCount) names=\(snapshot.decodedNameCount) bytes=\(data.count)")
         return snapshot
