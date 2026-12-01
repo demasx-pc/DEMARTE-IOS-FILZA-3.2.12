@@ -988,15 +988,21 @@ private struct PatchProjectDetailView: View {
         }
     }
 
-    private func apply() {
+        private func apply() {
         guard let item, let baseProject = item.project else { return }
         isWorking = true
         Task.detached(priority: .userInitiated) {
             do {
+                let syncStartedAt = Date()
                 let project = item.summary.schemaVersion >= 2 && item.canInspectContents
                     ? try PatchProjectLibrary.synchronizeWorkspace(item: item)
                     : baseProject
+                log("patch: sync \(String(format: "%.2f", Date().timeIntervalSince(syncStartedAt)))s")
+
+                let applyStartedAt = Date()
                 _ = try DevicePatchService.apply(project: project)
+                log("patch: apply \(String(format: "%.2f", Date().timeIntervalSince(applyStartedAt)))s")
+
                 await MainActor.run {
                     store.reload()
                     isWorking = false
@@ -1072,14 +1078,20 @@ private struct PatchProjectDetailView: View {
         )
     }
 
-    private func prepareRestore() {
+       private func prepareRestore() {
         guard let receipt else { return }
         isWorking = true
         Task.detached(priority: .userInitiated) {
             do {
+                let inspectStartedAt = Date()
                 let inspection = try DevicePatchService.inspectRestore(receipt: receipt)
+                log("patch: restore inspect \(String(format: "%.2f", Date().timeIntervalSince(inspectStartedAt)))s")
+
                 if inspection.changedTargets.isEmpty {
+                    let restoreStartedAt = Date()
                     try DevicePatchService.restore(receipt: receipt)
+                    log("patch: restore \(String(format: "%.2f", Date().timeIntervalSince(restoreStartedAt)))s")
+
                     await MainActor.run {
                         isWorking = false
                         actionAlert = PatchStoreAlert(
