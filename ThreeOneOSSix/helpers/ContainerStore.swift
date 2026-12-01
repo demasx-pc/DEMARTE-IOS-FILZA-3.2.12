@@ -90,7 +90,28 @@ enum ContainerStore {
         "com.apple.compass", "com.apple.Magnifier", "com.apple.DocumentsApp"
     ]
 
-    static func resolveAppContainerPath(bundleID: String) -> String? {
+        static func resolveAppContainerPath(bundleID: String) -> String? {
+        guard (try? PatchPathValidator.canonicalBundleIdentifier(bundleID)) == bundleID else {
+            return nil
+        }
+        // Disk-cached container path: reuse the address a previous session
+        // already found so the first apply after a cold start skips the
+        // ~7.8 s LaunchServices walk. A stale address (reinstalled app) points
+        // at a UUID that no longer exists, so the write fails loudly and the
+        // caller's retry invalidates this cache; it never writes the wrong spot.
+        if let cached = cachedContainerPath(for: bundleID),
+           isApplicationContainerPath(cached) {
+            log("patch: cached container path resolved \(bundleID)")
+            return cached
+        }
+        let resolved = resolveAppContainerPathUncached(bundleID: bundleID)
+        if let resolved {
+            storeContainerPath(resolved, for: bundleID)
+        }
+        return resolved
+    }
+
+    private static func resolveAppContainerPathUncached(bundleID: String) -> String? {
         guard (try? PatchPathValidator.canonicalBundleIdentifier(bundleID)) == bundleID else {
             return nil
         }
@@ -133,7 +154,30 @@ enum ContainerStore {
         }
         return nil
     }
+        private static let resolvedContainerPathsLock = NSLock()
 
+    static func cachedContainerPath(for bundleID: String) -> String? {
+        resolvedContainerPathsLock.lock()
+        defer { resolvedContainerPathsLock.unlock() }
+        let map = UserDefaults.standard.dictionary(forKey: resolvedContainerPathsKey) as? [String: String]
+        return map?[bundleID]
+    }
+
+    static func storeContainerPath(_ path: String, for bundleID: String) {
+        resolvedContainerPathsLock.lock()
+        defer { resolvedContainerPathsLock.unlock() }
+        var map = (UserDefaults.standard.dictionary(forKey: resolvedContainerPathsKey) as? [String: String]) ?? [:]
+        if map[bundleID] == path { return }
+        map[bundleID] = path
+        UserDefaults.standard.set(map, forKey: resolvedContainerPathsKey)
+    }
+
+    static func invalidateResolvedContainerPaths() {
+        resolvedContainerPathsLock.lock()
+        UserDefaults.standard.removeObject(forKey: resolvedContainerPathsKey)
+        resolvedContainerPathsLock.unlock()
+    }
+    
     static func resolveAppContainerPathByMetadataScan(bundleID: String) -> String? {
         // iOS < 26: kernel R/W is enough, no need to require full sandbox escape
         if KernelExploit.requiresSandboxEscape, !KernelExploit.hasSandboxAccess() {
@@ -449,14 +493,16 @@ enum ContainerStore {
 
     private static let launchServicesSnapshotLock = NSLock()
     private static let launchServicesCatalogLock = NSLock()
-    private static var launchServicesSnapshotCache: (signature: String, snapshot: LaunchServicesSnapshot?)?
+    private static var launchServicesSnapshotCache: (signature: String, snapshot: LaunchServicesSnapshot?, builtAt: Date)?
     private static var launchServicesActiveCandidate: LaunchServicesStoreCandidate?
     private static var launchServicesSnapshotMissAt: Date?
     private static let launchServicesSnapshotMissRetry: TimeInterval = 60 * 60
+    private static let launchServicesSnapshotFastTTL: TimeInterval = 120
 
     private static let launchServicesStorePathKey = "browser.launchServicesStorePath"
     private static let launchServicesStoreMissKey = "browser.launchServicesStoreMissedAt"
     private static let launchServicesStoreMissRetry: TimeInterval = 24 * 60 * 60
+    private static let resolvedContainerPathsKey = "browser.resolvedContainerPaths"
 
     /// Drops the in-memory snapshot and the "store not found" backoff. Call
     /// when the user explicitly refreshes a screen.
@@ -488,10 +534,18 @@ enum ContainerStore {
            now.timeIntervalSince(missAt) < launchServicesSnapshotMissRetry {
             return nil
         }
-        if launchServicesSnapshotCache == nil,
+                if launchServicesSnapshotCache == nil,
            let missedAt = UserDefaults.standard.object(forKey: launchServicesStoreMissKey) as? Date,
            now.timeIntervalSince(missedAt) < launchServicesStoreMissRetry {
             return nil
+        }
+
+        // Hot-path: a snapshot built moments ago is reused as-is so that
+        // apply → inspect → restore share one daemon-root scan instead of
+        // paying the ~7.8 s LaunchServices candidate walk three times.
+        if let cached = launchServicesSnapshotCache,
+           now.timeIntervalSince(cached.builtAt) < launchServicesSnapshotFastTTL {
+            return cached.snapshot
         }
 
         let candidates = launchServicesStoreCandidates()
@@ -521,16 +575,16 @@ enum ContainerStore {
         guard let data = try? Data(contentsOf: newest.url, options: .mappedIfSafe),
               data.count <= LaunchServicesStore.maximumStoreBytes else {
             log("browser: LaunchServices store read failed \(newest.url.lastPathComponent)")
-            launchServicesSnapshotCache = (signature, nil)
+            launchServicesSnapshotCache = (signature, nil, Date())
             return nil
         }
         guard let snapshot = LaunchServicesStore.parse(data) else {
             log("browser: LaunchServices store parse failed \(newest.url.lastPathComponent) bytes=\(data.count)")
-            launchServicesSnapshotCache = (signature, nil)
+            launchServicesSnapshotCache = (signature, nil, Date())
             return nil
         }
 
-        launchServicesSnapshotCache = (signature, snapshot)
+        launchServicesSnapshotCache = (signature, snapshot, Date())
         launchServicesSnapshotMissAt = nil
         log("browser: LaunchServices layout=\(snapshot.layoutLabel) containers=\(snapshot.mappedContainerCount) names=\(snapshot.decodedNameCount) bytes=\(data.count)")
         return snapshot
