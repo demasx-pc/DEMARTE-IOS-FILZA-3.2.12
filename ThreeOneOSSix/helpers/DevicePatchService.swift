@@ -114,10 +114,13 @@ enum DevicePatchService {
 
         do {
             return try perform(bundleIDs: bundleIDs, writable: writable, operation: operation)
-        } catch {
+                } catch {
             guard shouldRetry(error) else { throw error }
             SandboxAccess.invalidateWorseQueryCache()
             SandboxAccess.invalidateProbeCache()
+            // A cached container path can point at a UUID that no longer exists
+            // (app reinstalled between sessions); drop it so the retry rescans.
+            ContainerStore.invalidateResolvedContainerPaths()
             return try perform(bundleIDs: bundleIDs, writable: writable, operation: operation)
         }
     }
