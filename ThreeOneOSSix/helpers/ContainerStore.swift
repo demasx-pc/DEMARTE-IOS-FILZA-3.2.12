@@ -90,7 +90,28 @@ enum ContainerStore {
         "com.apple.compass", "com.apple.Magnifier", "com.apple.DocumentsApp"
     ]
 
-    static func resolveAppContainerPath(bundleID: String) -> String? {
+        static func resolveAppContainerPath(bundleID: String) -> String? {
+        guard (try? PatchPathValidator.canonicalBundleIdentifier(bundleID)) == bundleID else {
+            return nil
+        }
+        // Disk-cached container path: reuse the address a previous session
+        // already found so the first apply after a cold start skips the
+        // ~7.8 s LaunchServices walk. A stale address (reinstalled app) points
+        // at a UUID that no longer exists, so the write fails loudly and the
+        // caller's retry invalidates this cache; it never writes the wrong spot.
+        if let cached = cachedContainerPath(for: bundleID),
+           isApplicationContainerPath(cached) {
+            log("patch: cached container path resolved \(bundleID)")
+            return cached
+        }
+        let resolved = resolveAppContainerPathUncached(bundleID: bundleID)
+        if let resolved {
+            storeContainerPath(resolved, for: bundleID)
+        }
+        return resolved
+    }
+
+    private static func resolveAppContainerPathUncached(bundleID: String) -> String? {
         guard (try? PatchPathValidator.canonicalBundleIdentifier(bundleID)) == bundleID else {
             return nil
         }
@@ -133,7 +154,30 @@ enum ContainerStore {
         }
         return nil
     }
+        private static let resolvedContainerPathsLock = NSLock()
 
+    static func cachedContainerPath(for bundleID: String) -> String? {
+        resolvedContainerPathsLock.lock()
+        defer { resolvedContainerPathsLock.unlock() }
+        let map = UserDefaults.standard.dictionary(forKey: resolvedContainerPathsKey) as? [String: String]
+        return map?[bundleID]
+    }
+
+    static func storeContainerPath(_ path: String, for bundleID: String) {
+        resolvedContainerPathsLock.lock()
+        defer { resolvedContainerPathsLock.unlock() }
+        var map = (UserDefaults.standard.dictionary(forKey: resolvedContainerPathsKey) as? [String: String]) ?? [:]
+        if map[bundleID] == path { return }
+        map[bundleID] = path
+        UserDefaults.standard.set(map, forKey: resolvedContainerPathsKey)
+    }
+
+    static func invalidateResolvedContainerPaths() {
+        resolvedContainerPathsLock.lock()
+        UserDefaults.standard.removeObject(forKey: resolvedContainerPathsKey)
+        resolvedContainerPathsLock.unlock()
+    }
+    
     static func resolveAppContainerPathByMetadataScan(bundleID: String) -> String? {
         // iOS < 26: kernel R/W is enough, no need to require full sandbox escape
         if KernelExploit.requiresSandboxEscape, !KernelExploit.hasSandboxAccess() {
@@ -458,6 +502,7 @@ enum ContainerStore {
     private static let launchServicesStorePathKey = "browser.launchServicesStorePath"
     private static let launchServicesStoreMissKey = "browser.launchServicesStoreMissedAt"
     private static let launchServicesStoreMissRetry: TimeInterval = 24 * 60 * 60
+    private static let resolvedContainerPathsKey = "browser.resolvedContainerPaths"
 
     /// Drops the in-memory snapshot and the "store not found" backoff. Call
     /// when the user explicitly refreshes a screen.
