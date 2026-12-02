@@ -174,8 +174,8 @@
 "patch.password_once_message" = "Depois de um desbloqueio bem-sucedido, este dispositivo lembra a chave de conteúdo — não a senha.";
 "patch.password_repo_contact" = "Este repositório não compartilha a senha. Fale com o dono de %@ para obtê-la. Após desbloquear, este dispositivo guarda apenas a chave de conteúdo — não a senha.";
 "patch.unlock" = "Desbloquear ";
-"patch.apply" = "Ativar xit, DemasX OS 🇧🇷";
-"patch.restore" = "Restaurar original, NÃO ESQUEÇA 👽";
+"patch.apply" = "ATIVAR XIT - DEMARTE IOS 🇧🇷";
+"patch.restore" = "RESTAURAR ORIGINAL, NUNCA ESQUEÇA 👽";
 "patch.reset" = "Redefinir para o pacote";
 "patch.apply_footer" = "Aplicar fica bloqueado enquanto este patch está ativo. Feche os apps de destino antes de redefinir ou restaurar arquivos.";
 "patch.apply_confirm_title" = "Aplicar este patch?";
@@ -755,7 +755,7 @@
 "home.section.apps" = "Apps e patches";
 "home.section.data" = "Dados e ferramentas";
 "home.section.about" = "Sobre";
-"home.card.patches" = "ProdutoS DEMARTE IOS";
+"home.card.patches" = "Importar xit - DEMARTE IOS";
 "home.card.patches_detail" = "Aqui, que você ativa o xit pateta";
 "home.card.market" = "Mercado de repositórios";
 "home.card.market_detail" = "Navegue por novos pacotes e atualizações";
@@ -773,7 +773,7 @@
 "home.card.backups_detail" = "Originais, backups automáticos e restauração";
 "home.card.wifishare" = "Transferência por Wi-Fi";
 "home.card.wifishare_detail" = "Envie e receba arquivos pela rede local de qualquer navegador";
-"home.card.logs" = "Registro de execução";
+"home.card.logs" = "Logs - DemasX IOS";
 "home.card.logs_detail" = "Inspecione ações e erros";
 "home.card.settings" = "Ajustes";
 "home.card.settings_detail" = "Idioma, assinatura e manutenção";
