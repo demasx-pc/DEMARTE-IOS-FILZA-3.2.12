@@ -193,17 +193,6 @@ struct FeatureHubView: View {
                         }
                         .buttonStyle(.plain)
 
-                        Button {
-                            onSelectTab(.cleaner)
-                        } label: {
-                            card(
-                                "home.card.cleaner",
-                                detail: "home.card.cleaner_detail",
-                                icon: "sparkles"
-                            )
-                        }
-                        .buttonStyle(.plain)
-
                         NavigationLink {
                             NotificationSoundView()
                         } label: {
