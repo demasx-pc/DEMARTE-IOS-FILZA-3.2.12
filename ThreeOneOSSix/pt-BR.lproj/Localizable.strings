@@ -57,7 +57,7 @@
 "dashboard.kernel_active" = "Ativo";
 "dashboard.kernel_inactive" = "Inativo";
 "dashboard.enterprise_signing" = "O 3106 precisa de um App Group. AltStore, SideStore e Sideloadly criam um automaticamente com seu Apple ID; perfis de certificado curinga não conseguem carregá-lo.";
-"dashboard.features" = "";
+"dashboard.features" = "DEMARTE STORE";
 "dashboard.features_footer" = "Ative Limpeza ou Papéis de parede para exibi-los na navegação do app.";
 "tab.home" = "Início";
 "tab.new" = "Novo";
@@ -745,7 +745,7 @@
 "backup.detail.hash" = "Verificação";
 "backup.detail.reason" = "Origem";
 "settings.backup" = "Backup e restauração";
-"tab.features" = "";
+"tab.features" = "DemasX OS";
 "home.status" = "Status";
 "home.version" = "Versão";
 "home.backend" = "Backend de acesso";
