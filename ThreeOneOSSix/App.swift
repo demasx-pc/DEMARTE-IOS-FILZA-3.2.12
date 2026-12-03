@@ -352,7 +352,13 @@ class KeyAuthManager: ObservableObject {
     @Published var estaLogado = false
     @Published var carregando = false
     @Published var mensagemErro = ""
-    
+    @Published var licencaNome: String = ""
+    @Published var licencaVendedor: String = "DemasX"
+    @Published var licencaExpiraEm: String = ""
+    @Published var licencaDiasRestantes: String = ""
+    @Published var licencaCriadaEm: String = ""
+    @Published var licencaUltimoLogin: String = ""
+    @Published var licencaChave: String = ""
     private var sessionId: String?
     private let baseUrl = "https://keyauth.win/api/1.3/"
     private let chaveSalvaKey = "KeyAuth_Licenca_Salva"
@@ -411,8 +417,9 @@ class KeyAuthManager: ObservableObject {
         requisicao(params: params) { json in
             self.carregando = false
             if let success = json["success"] as? Bool, success {
-                // SALVA A CHAVE NA MEMÓRIA DO IPHONE QUANDO O LOGIN É APROVADO
+                // SALVA A CHAVE NA MEM�"RIA DO IPHONE QUANDO O LOGIN �% APROVADO
                 UserDefaults.standard.set(chave, forKey: self.chaveSalvaKey)
+                self.aplicarInfoLicenca(json, chave: chave)
                 self.estaLogado = true
             } else {
                 // SE A CHAVE EXPIROU OU FOI BANIDA, APAGA DA MEMÓRIA E PEDE OUTRA
