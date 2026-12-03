@@ -69,6 +69,11 @@ struct SettingsView: View {
                         }
                     }
                     .pickerStyle(.inline)
+                    .onAppear {
+                        if languageCode != AppLanguage.brazilianPortuguese.rawValue {
+                            languageCode = AppLanguage.brazilianPortuguese.rawValue
+                        }
+                    }
                 }
 
                 Section {
