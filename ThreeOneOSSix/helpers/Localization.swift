@@ -14,7 +14,6 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     /// instead of silently snapping to English; the picker just stops
     /// offering them.
     static let selectableLanguages: [AppLanguage] = [
-        .english,
         .brazilianPortuguese
     ]
 
