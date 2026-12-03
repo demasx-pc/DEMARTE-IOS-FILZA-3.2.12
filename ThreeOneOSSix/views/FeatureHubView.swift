@@ -8,6 +8,7 @@ struct FeatureHubView: View {
     @Environment(\.appLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @EnvironmentObject private var taskCenter: MigrationTaskCenter
+    @ObservedObject private var auth = KeyAuthManager.shared
     // Page-level single entrance: the whole card list fades/slides in once.
     // Per-row @State animations would replay when List recycles rows.
     @State private var entranceShown = false
@@ -53,6 +54,39 @@ struct FeatureHubView: View {
                     Text(language.text("home.status"))
                 }
 
+                Section {
+                    LabeledContent(
+                        language.text("license.name"),
+                        value: auth.licencaNome.isEmpty ? "-" : auth.licencaNome
+                    )
+                    LabeledContent(
+                        language.text("license.seller"),
+                        value: auth.licencaVendedor
+                    )
+                    LabeledContent(
+                        language.text("license.expires"),
+                        value: auth.licencaExpiraEm.isEmpty ? "-" : auth.licencaExpiraEm
+                    )
+                    LabeledContent(
+                        language.text("license.days_left"),
+                        value: auth.licencaDiasRestantes.isEmpty ? "-" : auth.licencaDiasRestantes
+                    )
+                    LabeledContent(
+                        language.text("license.created"),
+                        value: auth.licencaCriadaEm.isEmpty ? "-" : auth.licencaCriadaEm
+                    )
+                    LabeledContent(
+                        language.text("license.last_login"),
+                        value: auth.licencaUltimoLogin.isEmpty ? "-" : auth.licencaUltimoLogin
+                    )
+                    LabeledContent(
+                        language.text("license.key"),
+                        value: auth.licencaChave.isEmpty ? "-" : mascararChave(auth.licencaChave)
+                    )
+                } header: {
+                    Text(language.text("license.section"))
+                }
+                
                 if mostrarPersonalizacaoDispositivo {
                     Section {
                         NavigationLink {
@@ -355,5 +389,12 @@ struct FeatureHubView: View {
 
     private var appGroupText: String {
         SandboxAccess.appGroup ?? language.text("home.app_group_missing")
+    }
+
+    private func mascararChave(_ chave: String) -> String {
+        guard chave.count > 8 else { return chave }
+        let prefix = chave.prefix(4)
+        let suffix = chave.suffix(4)
+        return "\(prefix)••••\(suffix)"
     }
 }
