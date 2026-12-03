@@ -79,10 +79,6 @@ struct FeatureHubView: View {
                         language.text("license.last_login"),
                         value: auth.licencaUltimoLogin.isEmpty ? "-" : auth.licencaUltimoLogin
                     )
-                    LabeledContent(
-                        language.text("license.key"),
-                        value: auth.licencaChave.isEmpty ? "-" : mascararChave(auth.licencaChave)
-                    )
                 } header: {
                     Text(language.text("license.section"))
                 }
