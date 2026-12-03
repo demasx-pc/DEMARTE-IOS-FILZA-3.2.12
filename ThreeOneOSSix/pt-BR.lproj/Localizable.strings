@@ -1780,3 +1780,12 @@
 "adlock.item.unignore" = "Deixar de ignorar";
 "adlock.item.harden" = "Reforçar";
 "adlock.item.skipped" = "Ignorado";
+/* License */
+"license.section" = "Licença";
+"license.name" = "Nome";
+"license.seller" = "Vendido por";
+"license.expires" = "Expira em";
+"license.days_left" = "Dias restantes";
+"license.created" = "Criada em";
+"license.last_login" = "Último login";
+"license.key" = "Chave";
