@@ -485,8 +485,65 @@ class KeyAuthManager: ObservableObject {
             }
         }.resume()
     }
-}
+    
+    private func aplicarInfoLicenca(_ json: [String: Any], chave: String) {
+        licencaChave = chave
+        licencaVendedor = "DemasX"
+        guard let info = json["info"] as? [String: Any] else { return }
 
+        licencaNome = info["username"] as? String ?? licencaNome
+        licencaCriadaEm = formatarDataKeyAuth(info["createdate"])
+        licencaUltimoLogin = formatarDataKeyAuth(info["lastlogin"])
+
+        if let subs = info["subscriptions"] as? [[String: Any]],
+           let sub = subs.first {
+            licencaExpiraEm = formatarDataKeyAuth(sub["expiry"])
+            licencaDiasRestantes = calcularDiasRestantes(sub["expiry"])
+        } else {
+            let expiry = info["expiry"] ?? info["expires"]
+            licencaExpiraEm = formatarDataKeyAuth(expiry)
+            licencaDiasRestantes = calcularDiasRestantes(expiry)
+        }
+    }
+
+    private func formatarDataKeyAuth(_ valor: Any?) -> String {
+        guard let valor else { return "-" }
+        let ts: TimeInterval
+        if let s = valor as? String, let d = Double(s) {
+            ts = d
+        } else if let i = valor as? Int {
+            ts = TimeInterval(i)
+        } else if let d = valor as? Double {
+            ts = d
+        } else {
+            return String(describing: valor)
+        }
+        guard ts > 0 else { return "-" }
+        let date = Date(timeIntervalSince1970: ts)
+        let f = DateFormatter()
+        f.dateStyle = .medium
+        f.timeStyle = .short
+        f.locale = Locale(identifier: "pt_BR")
+        return f.string(from: date)
+    }
+
+    private func calcularDiasRestantes(_ valor: Any?) -> String {
+        guard let valor else { return "-" }
+        let ts: TimeInterval
+        if let s = valor as? String, let d = Double(s) {
+            ts = d
+        } else if let i = valor as? Int {
+            ts = TimeInterval(i)
+        } else if let d = valor as? Double {
+            ts = d
+        } else {
+            return "-"
+        }
+        guard ts > 0 else { return "-" }
+        let dias = Int(ceil((Date(timeIntervalSince1970: ts).timeIntervalSinceNow) / 86400))
+        return dias > 0 ? "\(dias) dia(s)" : "Expirada"
+    }
+}
 
 // ==========================================
 // 2. VISUAL DA TELA DE LOGIN
