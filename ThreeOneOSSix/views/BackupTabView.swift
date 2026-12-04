@@ -27,6 +27,8 @@ struct BackupTabView: View {
                 saveArchiveSection
                 activitySection
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.clear)
             .navigationTitle(language.text("backup.tab.title"))
             .navigationBarTitleDisplayMode(.inline)
             .refreshable {
