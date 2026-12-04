@@ -25,7 +25,8 @@ struct FeatureHubView: View {
     var body: some View {
         NavigationView {
             ZStack {
-                Color(.systemGroupedBackground).ignoresSafeArea()
+                AmbientBackgroundView()
+                    .ignoresSafeArea()
 
                 List {
                 Section {
