@@ -8,338 +8,244 @@ struct FeatureHubView: View {
     @Environment(\.appLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @EnvironmentObject private var taskCenter: MigrationTaskCenter
-    @ObservedObject private var autoBackup = FullBackupAutoService.shared
-    @AppStorage("home_show_advanced_tools") private var mostrarFerramentasAvancadas = false
-    @AppStorage("home_show_device_customization") private var mostrarPersonalizacaoDispositivo = true
-    @AppStorage("home_show_acknowledgements") private var mostrarAgradecimentos = true
-    @State private var appIcon: UIImage? = UIApplication.shared.appIcon
-    let onSelectTab: (Tab) -> Void
+
+    let onSelectTab: (AppSection) -> Void
     let onOpenSettings: () -> Void
     let onOpenLogs: () -> Void
 
-    private var hasRunningTask: Bool {
-        if case .running = taskCenter.state { return true }
-        return false
+    private var hasPendingMigration: Bool {
+        !taskCenter.pendingResumes.isEmpty || taskCenter.isRunning
     }
 
     var body: some View {
-        NavigationView {
-            ZStack {
-                AmbientBackgroundView()
-                    .ignoresSafeArea()
-
-                List {
+        List {
+            if hasPendingMigration {
                 Section {
-                    HStack(alignment: .center, spacing: 14) {
-                        Group {
-                            if let appIcon {
-                                Image(uiImage: appIcon)
-                                    .resizable()
-                                    .scaledToFit()
-                            } else {
-                                Image(systemName: "app.dashed")
-                                    .resizable()
-                                    .scaledToFit()
-                                    .padding(14)
+                    Button {
+                        onSelectTab(.home)
+                    } label: {
+                        HStack(spacing: 12) {
+                            AppRowIcon(systemName: "arrow.triangle.2.circlepath.circle.fill")
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(language.text("home.migration_pending_title"))
+                                    .foregroundStyle(.primary)
+                                Text(language.text("home.migration_pending_detail"))
+                                    .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
-                        }
-                        .frame(width: 58, height: 58)
-                        .background(Color(.tertiarySystemFill))
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .stroke(Color(.separator).opacity(0.35), lineWidth: 0.5)
-                        }
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("HIKARI")
-                                .font(.headline)
-                            Text(
-                                language.textf(
-                                    "home.version_format",
-                                    appVersion
-                                )
-                            )
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        }
-
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.vertical, 4)
-                    .listRowBackground(Color.clear)
-
-                    if hasRunningTask {
-                        Button {
-                            onSelectTab(.tasks)
-                        } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: "arrow.triangle.2.circlepath")
-                                    .foregroundStyle(.tint)
-                                Text(language.text("home.running_tasks"))
-                                    .foregroundStyle(.primary)
-                                Spacer()
+                            Spacer(minLength: 0)
+                            if taskCenter.isRunning {
+                                ProgressView()
+                                    .controlSize(.small)
+                            } else {
                                 Image(systemName: "chevron.right")
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(.tertiary)
                             }
                         }
-                        .buttonStyle(.plain)
-                        .listRowBackground(Color.clear)
-                    }
-                } header: {
-                    Text(language.text("home.status"))
-                }
-
-
-                Section {
-                        LabeledContent(
-                            language.text("licence-verification research license.name"),
-                            value: "Apache 2.0"
-                        )
-                        .listRowBackground(Color.clear)
-
-                        LabeledContent(
-                            language.text("home.app_group"),
-                            value: appGroupText
-                        )
-                        .foregroundStyle(appGroupValueColor)
-                        .listRowBackground(Color.clear)
-
-                        if SandboxAccess.appGroup == nil {
-                            Button {
-                                onOpenSettings()
-                            } label: {
-                                Label(
-                                    language.text("home.configure_pairing"),
-                                    systemImage: "link.badge.plus"
-                                )
-                            }
-                            .listRowBackground(Color.clear)
-                        }
-                } header: {
-                    Text(language.text("home.status"))
-                }
-
-                if mostrarPersonalizacaoDispositivo {
-                    Section {
-                        NavigationLink {
-                            GestaltCardsView()
-                        } label: {
-                            card(
-                                "home.card.device_info",
-                                detail: "home.card.device_info_detail",
-                                icon: "cpu"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
-                    } header: {
-                        Text(language.text("home.section.device_customization"))
-                    }
-                }
-
-                Section {
-                    NavigationLink {
-                        PatchProjectsView()
-                    } label: {
-                        card(
-                            "home.card.patches",
-                            detail: "home.card.patches_detail",
-                            icon: "shippingbox.fill"
-                        )
-                    }
-                    .listRowBackground(Color.clear)
-
-                    NavigationLink {
-                        CleanerView()
-                    } label: {
-                        card(
-                            "home.card.cleaner",
-                            detail: "home.card.cleaner_detail",
-                            icon: "trash.slash.fill"
-                        )
-                    }
-                    .listRowBackground(Color.clear)
-
-                    NavigationLink {
-                        AdCacheBlockerView()
-                    } label: {
-                        card(
-                            "home.card.ad_cache_blocker",
-                            detail: "home.card.ad_cache_blocker_detail",
-                            icon: "shield.lefthalf.filled.badge.checkmark"
-                        )
-                    }
-                    .listRowBackground(Color.clear)
-
-                    NavigationLink {
-                        BackupTabView()
-                    } label: {
-                        card(
-                            "home.card.backups",
-                            detail: "home.card.backups_detail",
-                            icon: "clock.arrow.trianglehead.counterclockwise.rotate.90"
-                        )
-                    }
-                    .listRowBackground(Color.clear)
-
-                } header: {
-                    Text(language.text("home.section.device_features"))
-                }
-
-                if mostrarFerramentasAvancadas {
-                    Section {
-                        NavigationLink {
-                            BackupCenterView()
-                        } label: {
-                            card(
-                                "home.card.backup_center",
-                                detail: "home.card.backup_center_detail",
-                                icon: "externaldrive.fill.badge.timemachine"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
-
-                        NavigationLink {
-                            MigrationView()
-                        } label: {
-                            card(
-                                "home.card.migration",
-                                detail: "home.card.migration_detail",
-                                icon: "arrow.left.arrow.right.circle.fill"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
-
-                        NavigationLink {
-                            AppSaveBackupView()
-                        } label: {
-                            card(
-                                "home.card.app_save",
-                                detail: "home.card.app_save_detail",
-                                icon: "arrow.down.doc.fill"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
-
-                        NavigationLink {
-                            WallpaperLabView()
-                        } label: {
-                            card(
-                                "home.card.wallpaper_lab",
-                                detail: "home.card.wallpaper_lab_detail",
-                                icon: "photo.on.rectangle.angled"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
-
-                        NavigationLink {
-                            FileReplaceView()
-                        } label: {
-                            card(
-                                "home.card.replace",
-                                detail: "home.card.replace_detail",
-                                icon: "doc.on.doc.fill"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
-                    } header: {
-                        Text(language.text("home.section.advanced_tools"))
-                    }
-                }
-
-                Section {
-                    NavigationLink {
-                        LogView()
-                    } label: {
-                        card(
-                            "home.card.logs",
-                            detail: "home.card.logs_detail",
-                            icon: "apple.terminal.fill"
-                        )
-                    }
-                    .listRowBackground(Color.clear)
-
-                    if mostrarAgradecimentos {
-                        NavigationLink {
-                            AcknowledgementsView()
-                        } label: {
-                            card(
-                                "home.card.ack",
-                                detail: "home.card.ack_detail",
-                                icon: "heart.text.square.fill"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
-                    }
-
-                    RespringButton()
-                        .listRowBackground(Color.clear)
-
-                    Button(action: onOpenSettings) {
-                        card(
-                            "home.card.settings",
-                            detail: "home.card.settings_detail",
-                            icon: "gear"
-                        )
+                        .padding(.vertical, 2)
                     }
                     .buttonStyle(.plain)
-                    .listRowBackground(Color.clear)
                 } header: {
-                    Text(language.text("home.section.about"))
+                    Text(language.text("home.status"))
                 }
             }
-            .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
+
+            Section {
+                HStack {
+                    Text(language.text("home.app_group"))
+                    Spacer(minLength: 0)
+                    Text(appGroupText)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                .appFont(.body)
+
+                if let lproj = SandboxAccess.lprojName,
+                   let bundle = SandboxAccess.localeBundle {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(language.text("home.locale_bundle"))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        Text(lproj)
+                            .font(.caption.monospaced())
+                            .foregroundStyle(.secondary)
+                        Text(bundle.path)
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(.tertiary)
+                            .lineLimit(2)
+                            .truncationMode(.middle)
+                    }
+                    .padding(.vertical, 2)
+                }
+            } header: {
+                Text(language.text("home.section.about"))
+            }
+
+            Section {
+                NavigationLink {
+                    PatchProjectsView(
+                        onOpenSettings: onOpenSettings,
+                        onOpenLogs: onOpenLogs
+                    )
+                } label: {
+                    card(
+                        "home.card.new",
+                        detail: "home.card.new_detail",
+                        icon: "plus.square.fill.on.square.fill"
+                    )
+                }
+
+                NavigationLink {
+                    RepositoryMarketplaceView()
+                } label: {
+                    card(
+                        "home.card.market",
+                        detail: "home.card.market_detail",
+                        icon: "storefront.fill"
+                    )
+                }
+
+                NavigationLink {
+                    RepositorySourcesView()
+                } label: {
+                    card(
+                        "home.card.sources",
+                        detail: "home.card.sources_detail",
+                        icon: "books.vertical.fill"
+                    )
+                }
+
+                NavigationLink {
+                    AppDataBrowserView()
+                } label: {
+                    card(
+                        "home.card.app_data",
+                        detail: "home.card.app_data_detail",
+                        icon: "externaldrive.fill.badge.person.crop"
+                    )
+                }
+
+                NavigationLink {
+                    AdCacheBlockerView()
+                } label: {
+                    card(
+                        "home.card.adlock",
+                        detail: "home.card.adlock_detail",
+                        icon: "shield.lefthalf.filled.badge.checkmark"
+                    )
+                }
+
+                NavigationLink {
+                    BackupCenterView()
+                } label: {
+                    card(
+                        "home.card.full_backup",
+                        detail: "home.card.full_backup_detail",
+                        icon: "arrow.clockwise.circle.fill"
+                    )
+                }
+
+                NavigationLink {
+                    WallpaperLabView(
+                        onOpenSettings: onOpenSettings,
+                        onOpenLogs: onOpenLogs
+                    )
+                } label: {
+                    card(
+                        "home.card.wallpapers",
+                        detail: "home.card.wallpapers_detail",
+                        icon: "photo.on.rectangle.angled"
+                    )
+                }
+            } header: {
+                Text(language.text("home.section.device"))
+            }
+
+            Section {
+                NavigationLink {
+                    GestaltRegionView()
+                } label: {
+                    card(
+                        "home.card.gestalt_region",
+                        detail: "home.card.gestalt_region_detail",
+                        icon: "globe.badge.chevron.backward"
+                    )
+                }
+
+                NavigationLink {
+                    GestaltCardsView()
+                } label: {
+                    card(
+                        "home.card.gestalt",
+                        detail: "home.card.gestalt_detail",
+                        icon: "slider.horizontal.3"
+                    )
+                }
+
+                NavigationLink {
+                    SupervisedModeView()
+                } label: {
+                    card(
+                        "home.card.supervised",
+                        detail: "home.card.supervised_detail",
+                        icon: "checkmark.shield.fill"
+                    )
+                }
+
+                NavigationLink {
+                    LimitedCleanerView()
+                } label: {
+                    card(
+                        "home.card.cleaner",
+                        detail: "home.card.cleaner_detail",
+                        icon: "sparkles"
+                    )
+                }
+
+                NavigationLink {
+                    LogView()
+                } label: {
+                    card(
+                        "home.card.logs",
+                        detail: "home.card.logs_detail",
+                        icon: "doc.plaintext.fill"
+                    )
+                }
+
+                NavigationLink {
+                    MigrationView()
+                } label: {
+                    card(
+                        "home.card.migration",
+                        detail: "home.card.migration_detail",
+                        icon: "arrow.left.arrow.right.square.fill"
+                    )
+                }
+            } header: {
+                Text(language.text("home.section.tools"))
+            }
         }
-        .navigationTitle("HIKARI")
-        .navigationBarTitleDisplayMode(.large)
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(Color.clear)
+        .navigationTitle(language.text("tab.home"))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                HStack(spacing: 12) {
-                    if hasRunningTask {
-                        Button {
-                            onSelectTab(.tasks)
-                        } label: {
-                            Image(systemName: "arrow.triangle.2.circlepath")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.tint)
-                        }
-                        .accessibilityLabel(language.text("tabs.tasks"))
-                    }
-
-                    Button(action: onOpenLogs) {
-                        Image(systemName: "apple.terminal")
-                            .font(.subheadline.weight(.semibold))
-                    }
-                    .accessibilityLabel(language.text("home.card.logs"))
-
-                    Button(action: onOpenSettings) {
-                        Image(systemName: "gear")
-                            .font(.subheadline.weight(.semibold))
-                    }
-                    .accessibilityLabel(language.text("tabs.settings"))
+                Button {
+                    onOpenSettings()
+                } label: {
+                    Image(systemName: "gearshape.fill")
                 }
+                .accessibilityLabel(Text(language.text("tab.settings")))
             }
         }
-        .refreshable {
-            autoBackup.refresh()
-        }
-        .onAppear {
-            autoBackup.refresh()
-        }
-    }
     }
 
-    private func card(
-        _ titleKey: String,
-        detail: String,
-        icon: String
-    ) -> some View {
+    private func card(_ titleKey: String, detail: String, icon: String) -> some View {
         HStack(spacing: 12) {
             AppRowIcon(systemName: icon)
-
             VStack(alignment: .leading, spacing: 2) {
                 Text(language.text(titleKey))
                     .foregroundStyle(.primary)
@@ -351,15 +257,11 @@ struct FeatureHubView: View {
         .padding(.vertical, 2)
     }
 
-    private var appVersion: String {
+    private var appVersionText: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
     }
 
     private var appGroupText: String {
         SandboxAccess.appGroup ?? language.text("home.app_group_missing")
-    }
-
-    private var appGroupValueColor: Color {
-        SandboxAccess.appGroup == nil ? .orange : .secondary
     }
 }
