@@ -154,50 +154,6 @@ struct FeatureHubView: View {
                         .listRowBackground(Color.clear)
 
                         NavigationLink {
-                            IconComposerView()
-                        } label: {
-                            card(
-                                "home.card.iconcomposer",
-                                detail: "home.card.iconcomposer_detail",
-                                icon: "square.grid.2x2.fill"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
-
-                        NavigationLink {
-                            LiquidGlassView()
-                        } label: {
-                            card(
-                                "home.card.liquidglass",
-                                detail: "home.card.liquidglass_detail",
-                                icon: "drop.fill"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
-
-                        NavigationLink {
-                            ThemesUIView()
-                        } label: {
-                            card(
-                                "home.card.themesui",
-                                detail: "home.card.themesui_detail",
-                                icon: "paintbrush.fill"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
-
-                        NavigationLink {
-                            GestaltMiscView()
-                        } label: {
-                            card(
-                                "home.card.misc",
-                                detail: "home.card.misc_detail",
-                                icon: "slider.horizontal.3"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
-
-                        NavigationLink {
                             WallpaperLabView()
                         } label: {
                             card(
@@ -214,11 +170,7 @@ struct FeatureHubView: View {
 
                 Section {
                     NavigationLink {
-                        InstalledPatchesView(
-                            onOpenMarket: { onSelectTab(.market) },
-                            onOpenSettings: onOpenSettings,
-                            onOpenLogs: onOpenLogs
-                        )
+                        PatchProjectsView()
                     } label: {
                         card(
                             "home.card.patches",
@@ -228,37 +180,31 @@ struct FeatureHubView: View {
                     }
                     .listRowBackground(Color.clear)
 
-                    if GlobalSettings.shared.mostrarAbaMercado {
-                        NavigationLink {
-                            RepositoryNewView(
-                                onOpenSettings: onOpenSettings,
-                                onOpenLogs: onOpenLogs
-                            )
-                        } label: {
-                            card(
-                                "home.card.market",
-                                detail: "home.card.market_detail",
-                                icon: "bag.fill"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
+                    NavigationLink {
+                        LegacyRepositoryExploreView(
+                            wallpapersSupported: false,
+                            onOpenSettings: onOpenSettings,
+                            onOpenLogs: onOpenLogs
+                        )
+                    } label: {
+                        card(
+                            "home.card.market",
+                            detail: "home.card.market_detail",
+                            icon: "bag.fill"
+                        )
                     }
+                    .listRowBackground(Color.clear)
 
-                    if GlobalSettings.shared.mostrarAbaFontes {
-                        NavigationLink {
-                            RepositorySourcesView(
-                                onOpenSettings: onOpenSettings,
-                                onOpenLogs: onOpenLogs
-                            )
-                        } label: {
-                            card(
-                                "home.card.sources",
-                                detail: "home.card.sources_detail",
-                                icon: "globe"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
+                    NavigationLink {
+                        RepositorySourcesView()
+                    } label: {
+                        card(
+                            "home.card.sources",
+                            detail: "home.card.sources_detail",
+                            icon: "globe"
+                        )
                     }
+                    .listRowBackground(Color.clear)
                 } header: {
                     Text(language.text("home.section.content"))
                 }
@@ -439,30 +385,22 @@ struct FeatureHubView: View {
         }
     }
 
-    // MARK: - Card row
-
-    /// One consistent feature row: tinted SF Symbol, title, one-line detail.
-    /// The same shape is reused for NavigationLink labels and plain Buttons
-    /// so the list reads as one system.
-    private func card(_ titleKey: String, detail: String, icon: String) -> some View {
-        Label {
+    private func card(
+        _ titleKey: String,
+        detail: String,
+        icon: String
+    ) -> some View {
+        HStack(spacing: 12) {
+            AppRowIcon(systemName: icon)
             VStack(alignment: .leading, spacing: 2) {
                 Text(language.text(titleKey))
-                    .font(.body.weight(.medium))
                     .foregroundStyle(.primary)
                 Text(language.text(detail))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
             }
-        } icon: {
-            Image(systemName: icon)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 28)
         }
         .padding(.vertical, 2)
-        .accessibilityElement(children: .combine)
     }
 
     private var appVersion: String {
