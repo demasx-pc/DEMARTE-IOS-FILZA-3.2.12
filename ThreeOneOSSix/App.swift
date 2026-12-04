@@ -21,20 +21,30 @@ struct ThreeOneOSSixApp: App {
     init() {
         // Seed the UI language before the first view body runs. `@AppStorage`
         // reads UserDefaults on every access, so a write here is visible to
-        // the first render. A stored value always wins — see seedIfNeeded.
+        // the first render. A stored value always wins - see seedIfNeeded.
         LanguageResolver.seedIfNeeded()
         setupLogCapture()
+
         UITableView.appearance().backgroundColor = .clear
         UITableViewCell.appearance().backgroundColor = .clear
-        UITableViewCell.appearance().backgroundView = UIView()
-        UITableViewCell.appearance().contentView.backgroundColor = .clear
         UICollectionView.appearance().backgroundColor = .clear
-        UICollectionViewCell.appearance().backgroundColor = .clear
         UIScrollView.appearance().backgroundColor = .clear
+
+        let tabAppearance = UITabBarAppearance()
+        tabAppearance.configureWithTransparentBackground()
+        UITabBar.appearance().standardAppearance = tabAppearance
+        UITabBar.appearance().scrollEdgeAppearance = tabAppearance
+
+        let navAppearance = UINavigationBarAppearance()
+        navAppearance.configureWithTransparentBackground()
+        UINavigationBar.appearance().standardAppearance = navAppearance
+        UINavigationBar.appearance().scrollEdgeAppearance = navAppearance
+        UINavigationBar.appearance().compactAppearance = navAppearance
+
         let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let appBuild = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
         let cpu = DeviceCPU.cpuFamily.map { String(format: "0x%X", $0) } ?? "unknown"
-        log("app: 3106 \(appVersion) (\(appBuild)) launching — iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) \(AppInfo.machineName) cpu=\(cpu)")
+        log("app: 3106 \(appVersion) (\(appBuild)) launching - iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) \(AppInfo.machineName) cpu=\(cpu)")
         SandboxAccess.prepare()
         TempSpaceRegistry.purgeExpired()
     }
