@@ -26,7 +26,10 @@ struct ThreeOneOSSixApp: App {
         setupLogCapture()
         UITableView.appearance().backgroundColor = .clear
         UITableViewCell.appearance().backgroundColor = .clear
+        UITableViewCell.appearance().backgroundView = UIView()
+        UITableViewCell.appearance().contentView.backgroundColor = .clear
         UICollectionView.appearance().backgroundColor = .clear
+        UICollectionViewCell.appearance().backgroundColor = .clear
         UIScrollView.appearance().backgroundColor = .clear
         let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let appBuild = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
