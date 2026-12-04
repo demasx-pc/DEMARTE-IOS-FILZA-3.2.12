@@ -25,6 +25,7 @@ struct ThreeOneOSSixApp: App {
         LanguageResolver.seedIfNeeded()
         setupLogCapture()
         UITableView.appearance().backgroundColor = .clear
+        UITableViewCell.appearance().backgroundColor = .clear
         UICollectionView.appearance().backgroundColor = .clear
         UIScrollView.appearance().backgroundColor = .clear
         let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
