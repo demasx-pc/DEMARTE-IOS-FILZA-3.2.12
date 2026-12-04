@@ -337,6 +337,7 @@ struct FeatureHubView: View {
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
+            .background(Color.clear)
             .navigationTitle(language.text("tab.features"))
             .navigationBarTitleDisplayMode(.inline)
             .opacity(entranceShown ? 1 : 0)
