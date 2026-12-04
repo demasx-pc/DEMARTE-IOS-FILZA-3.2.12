@@ -158,6 +158,8 @@ struct BackupCenterView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(Color.clear)
         .navigationTitle(language.text("backup.title"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -382,6 +384,8 @@ struct BackupDetailView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(Color.clear)
         .navigationTitle(language.text("backup.detail.title"))
         .navigationBarTitleDisplayMode(.inline)
     }
