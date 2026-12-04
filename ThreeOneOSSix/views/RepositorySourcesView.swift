@@ -44,6 +44,8 @@ struct RepositorySourcesView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .background(Color.clear)
             .navigationTitle(language.text("repository.sources"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -248,6 +250,8 @@ private struct RepositorySourceDetailView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(Color.clear)
         .navigationTitle(
             repository?.name
                 ?? source?.manifestURL.host
@@ -407,6 +411,8 @@ private struct RepositoryTagPackagesView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(Color.clear)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
     }
