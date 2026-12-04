@@ -66,22 +66,25 @@ struct FeatureHubView: View {
                     Text(language.text("home.status"))
                 }
 
-                Section {
+                 Section {
                     LabeledContent(
                         language.text("license.name"),
                         value: auth.licencaNome.isEmpty ? "-" : auth.licencaNome
                     )
                     .listRowBackground(Color.clear)
+
                     LabeledContent(
                         language.text("license.seller"),
-                        value: auth.licencaVendedor
+                        value: auth.licencaVendedor.isEmpty ? "-" : auth.licencaVendedor
                     )
                     .listRowBackground(Color.clear)
+
                     LabeledContent(
                         language.text("license.expiry"),
                         value: auth.licencaExpiraEm.isEmpty ? "-" : String(auth.licencaExpiraEm.prefix(10))
                     )
                     .listRowBackground(Color.clear)
+
                     LabeledContent(
                         language.text("license.udid"),
                         value: auth.deviceUDID
