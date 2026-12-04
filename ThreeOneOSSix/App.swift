@@ -353,7 +353,7 @@ class KeyAuthManager: ObservableObject {
     @Published var carregando = false
     @Published var mensagemErro = ""
     @Published var licencaNome: String = ""
-    @Published var licencaVendedor: String = "DemasX"
+    @Published var licencaVendedor: String = "DEMARTE IOS 👽"
     @Published var licencaExpiraEm: String = ""
     @Published var licencaDiasRestantes: String = ""
     @Published var licencaCriadaEm: String = ""
@@ -488,7 +488,7 @@ class KeyAuthManager: ObservableObject {
     
     private func aplicarInfoLicenca(_ json: [String: Any], chave: String) {
         licencaChave = chave
-        licencaVendedor = "DemasX"
+        licencaVendedor = "DEMARTE IOS 👽"
         guard let info = json["info"] as? [String: Any] else { return }
 
         licencaNome = info["username"] as? String ?? licencaNome
