@@ -8,59 +8,84 @@ struct FeatureHubView: View {
     @Environment(\.appLanguage) private var language
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @EnvironmentObject private var taskCenter: MigrationTaskCenter
-    @ObservedObject private var auth = KeyAuthManager.shared
-    // Page-level single entrance: the whole card list fades/slides in once.
-    // Per-row @State animations would replay when List recycles rows.
-    @State private var entranceShown = false
-
-    /// Advanced tools section (files, search, cleaner, backups, Wi-Fi, ad
-    /// blocker, save backups, file replace, migration).
-    private let mostrarFerramentasAvancadas = false
-
-    /// Whole "Device personalisation" section, header included. The `if` has
-    /// to wrap the `Section`, not its contents, otherwise the header stays on
-    /// screen with no rows under it.
-    private let mostrarPersonalizacaoDispositivo = false
-
-    /// Acknowledgements row inside "About". The page, its attribution and
-    /// NOTICE.md stay in the bundle either way.
-    private let mostrarAgradecimentos = false
-
-    let onSelectTab: (AppSection) -> Void
+    @ObservedObject private var autoBackup = FullBackupAutoService.shared
+    @AppStorage("home_show_advanced_tools") private var mostrarFerramentasAvancadas = false
+    @AppStorage("home_show_device_customization") private var mostrarPersonalizacaoDispositivo = true
+    @AppStorage("home_show_acknowledgements") private var mostrarAgradecimentos = true
+    @State private var appIcon: UIImage? = UIApplication.shared.appIcon
+    let onSelectTab: (Tab) -> Void
     let onOpenSettings: () -> Void
     let onOpenLogs: () -> Void
 
+    private var hasRunningTask: Bool {
+        if case .running = taskCenter.state { return true }
+        return false
+    }
+
     var body: some View {
-        NavigationStack {
-            List {
+        NavigationView {
+            ZStack {
+                Color(.systemGroupedBackground).ignoresSafeArea()
+
+                List {
                 Section {
-                    LabeledContent(language.text("home.version"), value: appVersion)
-                        .listRowBackground(Color.clear)
-                    LabeledContent(
-                        language.text("home.backend"),
-                        value: SandboxAccess.backend.displayName
-                    )
-                    .listRowBackground(Color.clear)
-                    if SandboxAccess.needsWorseQuery {
-                        LabeledContent(
-                            language.text("home.app_group"),
-                            value: appGroupText
-                        )
-                        .foregroundStyle(appGroupValueColor)
-                        .listRowBackground(Color.clear)
-                        .contextMenu {
-                            if let appGroupID = SandboxAccess.appGroup {
-                                Button(language.text("home.app_group.copy")) {
-                                    UIPasteboard.general.string = appGroupID
-                                }
+                    HStack(alignment: .center, spacing: 14) {
+                        Group {
+                            if let appIcon {
+                                Image(uiImage: appIcon)
+                                    .resizable()
+                                    .scaledToFit()
+                            } else {
+                                Image(systemName: "app.dashed")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .padding(14)
+                                    .foregroundStyle(.secondary)
                             }
                         }
-                        if SandboxAccess.appGroup == nil {
-                            Text(language.text("home.app_group_warning"))
-                                .font(.caption)
-                                .foregroundStyle(.orange)
-                                .listRowBackground(Color.clear)
+                        .frame(width: 58, height: 58)
+                        .background(Color(.tertiarySystemFill))
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .stroke(Color(.separator).opacity(0.35), lineWidth: 0.5)
                         }
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("HIKARI")
+                                .font(.headline)
+                            Text(
+                                language.textf(
+                                    "home.version_format",
+                                    appVersion
+                                )
+                            )
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        }
+
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.vertical, 4)
+                    .listRowBackground(Color.clear)
+
+                    if hasRunningTask {
+                        Button {
+                            onSelectTab(.tasks)
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "arrow.triangle.2.circlepath")
+                                    .foregroundStyle(.tint)
+                                Text(language.text("home.running_tasks"))
+                                    .foregroundStyle(.primary)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.tertiary)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .listRowBackground(Color.clear)
                     }
                 } header: {
                     Text(language.text("home.status"))
@@ -68,26 +93,32 @@ struct FeatureHubView: View {
 
 
                 Section {
-                    Group {
                         LabeledContent(
-                            language.text("license.name"),
-                            value: auth.licencaNome.isEmpty ? "-" : auth.licencaNome
+                            language.text("licence-verification research license.name"),
+                            value: "Apache 2.0"
                         )
                         .listRowBackground(Color.clear)
 
                         LabeledContent(
-                            language.text("license.status"),
-                            value: auth.autenticado ? language.text("license.status_active") : "-"
+                            language.text("home.app_group"),
+                            value: appGroupText
                         )
+                        .foregroundStyle(appGroupValueColor)
                         .listRowBackground(Color.clear)
 
-                        if auth.mostrarAvisoExpiracao {
-                            Text(language.text("license.expiring_soon"))
-                                .font(.caption)
-                                .foregroundStyle(.orange)
-                                .listRowBackground(Color.clear)
+                        if SandboxAccess.appGroup == nil {
+                            Button {
+                                onOpenSettings()
+                            } label: {
+                                Label(
+                                    language.text("home.configure_pairing"),
+                                    systemImage: "link.badge.plus"
+                                )
+                            }
+                            .listRowBackground(Color.clear)
                         }
-                    }
+                } header: {
+                    Text(language.text("home.status"))
                 }
 
                 if mostrarPersonalizacaoDispositivo {
@@ -96,160 +127,75 @@ struct FeatureHubView: View {
                             GestaltCardsView()
                         } label: {
                             card(
-                                "home.card.gestalt",
-                                detail: "home.card.gestalt_detail",
-                                icon: "cpu.fill"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
-
-                        NavigationLink {
-                            KeypadThemeView()
-                        } label: {
-                            card(
-                                "home.card.keypad",
-                                detail: "home.card.keypad_detail",
-                                icon: "circle.grid.3x3.fill"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
-
-                        NavigationLink {
-                            SupervisedModeView()
-                        } label: {
-                            card(
-                                "home.card.supervised",
-                                detail: "home.card.supervised_detail",
-                                icon: "checkmark.shield"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
-
-                        NavigationLink {
-                            SystemSettingsView()
-                        } label: {
-                            card(
-                                "home.card.systemsettings",
-                                detail: "home.card.systemsettings_detail",
-                                icon: "text.bubble"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
-
-                        NavigationLink {
-                            LaunchArtworkView()
-                        } label: {
-                            card(
-                                "home.card.wallpaper",
-                                detail: "home.card.wallpaper_detail",
-                                icon: "photo.on.rectangle.angled"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
-
-                        NavigationLink {
-                            NotificationSoundView()
-                        } label: {
-                            card(
-                                "home.card.notificationsound",
-                                detail: "home.card.notificationsound_detail",
-                                icon: "bell.badge.waveform"
+                                "home.card.device_info",
+                                detail: "home.card.device_info_detail",
+                                icon: "cpu"
                             )
                         }
                         .listRowBackground(Color.clear)
                     } header: {
-                        Text(language.text("home.section.device"))
+                        Text(language.text("home.section.device_customization"))
                     }
+                }
+
+                Section {
+                    NavigationLink {
+                        PatchProjectsView()
+                    } label: {
+                        card(
+                            "home.card.patches",
+                            detail: "home.card.patches_detail",
+                            icon: "shippingbox.fill"
+                        )
+                    }
+                    .listRowBackground(Color.clear)
+
+                    NavigationLink {
+                        CleanerView()
+                    } label: {
+                        card(
+                            "home.card.cleaner",
+                            detail: "home.card.cleaner_detail",
+                            icon: "trash.slash.fill"
+                        )
+                    }
+                    .listRowBackground(Color.clear)
+
+                    NavigationLink {
+                        AdCacheBlockerView()
+                    } label: {
+                        card(
+                            "home.card.ad_cache_blocker",
+                            detail: "home.card.ad_cache_blocker_detail",
+                            icon: "shield.lefthalf.filled.badge.checkmark"
+                        )
+                    }
+                    .listRowBackground(Color.clear)
+
+                    NavigationLink {
+                        BackupTabView()
+                    } label: {
+                        card(
+                            "home.card.backups",
+                            detail: "home.card.backups_detail",
+                            icon: "clock.arrow.trianglehead.counterclockwise.rotate.90"
+                        )
+                    }
+                    .listRowBackground(Color.clear)
+
+                } header: {
+                    Text(language.text("home.section.device_features"))
                 }
 
                 if mostrarFerramentasAvancadas {
                     Section {
-                        Button {
-                            onSelectTab(.files)
-                        } label: {
-                            card(
-                                "home.card.files",
-                                detail: "home.card.files_detail",
-                                icon: "folder.fill"
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .listRowBackground(Color.clear)
-
-                        Button {
-                            onSelectTab(.search)
-                        } label: {
-                            card(
-                                "home.card.search",
-                                detail: "home.card.search_detail",
-                                icon: "magnifyingglass"
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .listRowBackground(Color.clear)
-
                         NavigationLink {
-                            CleanerView()
+                            BackupCenterView()
                         } label: {
                             card(
-                                "home.card.cleaner",
-                                detail: "home.card.cleaner_detail",
-                                icon: "trash.fill"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
-
-                        NavigationLink {
-                            BackupTabView()
-                        } label: {
-                            card(
-                                "home.card.backup",
-                                detail: "home.card.backup_detail",
-                                icon: "archivebox.fill"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
-
-                        NavigationLink {
-                            WiFiShareView()
-                        } label: {
-                            card(
-                                "home.card.wifi",
-                                detail: "home.card.wifi_detail",
-                                icon: "wifi"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
-
-                        NavigationLink {
-                            AdCacheBlockerView()
-                        } label: {
-                            card(
-                                "home.card.adlock",
-                                detail: "home.card.adlock_detail",
-                                icon: "hand.raised.fill"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
-
-                        NavigationLink {
-                            AppSaveBackupView()
-                        } label: {
-                            card(
-                                "home.card.appsavebackup",
-                                detail: "home.card.appsavebackup_detail",
+                                "home.card.backup_center",
+                                detail: "home.card.backup_center_detail",
                                 icon: "externaldrive.fill.badge.timemachine"
-                            )
-                        }
-                        .listRowBackground(Color.clear)
-
-                        NavigationLink {
-                            FileReplaceView()
-                        } label: {
-                            card(
-                                "home.card.filereplace",
-                                detail: "home.card.filereplace_detail",
-                                icon: "arrow.left.arrow.right.square.fill"
                             )
                         }
                         .listRowBackground(Color.clear)
@@ -263,10 +209,42 @@ struct FeatureHubView: View {
                                 icon: "arrow.left.arrow.right.circle.fill"
                             )
                         }
-                        .badge(taskCenter.pendingResumes.count)
+                        .listRowBackground(Color.clear)
+
+                        NavigationLink {
+                            AppSaveBackupView()
+                        } label: {
+                            card(
+                                "home.card.app_save",
+                                detail: "home.card.app_save_detail",
+                                icon: "arrow.down.doc.fill"
+                            )
+                        }
+                        .listRowBackground(Color.clear)
+
+                        NavigationLink {
+                            WallpaperLabView()
+                        } label: {
+                            card(
+                                "home.card.wallpaper_lab",
+                                detail: "home.card.wallpaper_lab_detail",
+                                icon: "photo.on.rectangle.angled"
+                            )
+                        }
+                        .listRowBackground(Color.clear)
+
+                        NavigationLink {
+                            FileReplaceView()
+                        } label: {
+                            card(
+                                "home.card.replace",
+                                detail: "home.card.replace_detail",
+                                icon: "doc.on.doc.fill"
+                            )
+                        }
                         .listRowBackground(Color.clear)
                     } header: {
-                        Text(language.text("home.section.data"))
+                        Text(language.text("home.section.advanced_tools"))
                     }
                 }
 
@@ -313,29 +291,44 @@ struct FeatureHubView: View {
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            .navigationTitle(language.text("tab.features"))
-            .navigationBarTitleDisplayMode(.inline)
-            .opacity(entranceShown ? 1 : 0)
-            .offset(y: entranceShown ? 0 : 10)
-            .onAppear {
-                guard !entranceShown, !reduceMotion else {
-                    entranceShown = true
-                    taskCenter.refreshPendingResumes()
-                    return
+        }
+        .navigationTitle("HIKARI")
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                HStack(spacing: 12) {
+                    if hasRunningTask {
+                        Button {
+                            onSelectTab(.tasks)
+                        } label: {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.tint)
+                        }
+                        .accessibilityLabel(language.text("tabs.tasks"))
+                    }
+
+                    Button(action: onOpenLogs) {
+                        Image(systemName: "apple.terminal")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .accessibilityLabel(language.text("home.card.logs"))
+
+                    Button(action: onOpenSettings) {
+                        Image(systemName: "gear")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .accessibilityLabel(language.text("tabs.settings"))
                 }
-                withAnimation(.easeOut(duration: 0.3)) {
-                    entranceShown = true
-                }
-                taskCenter.refreshPendingResumes()
-            }
-            .toolbar {
-                AppUtilityToolbar(
-                    language: language,
-                    onOpenSettings: onOpenSettings,
-                    onOpenLogs: onOpenLogs
-                )
             }
         }
+        .refreshable {
+            autoBackup.refresh()
+        }
+        .onAppear {
+            autoBackup.refresh()
+        }
+    }
     }
 
     private func card(
@@ -345,6 +338,7 @@ struct FeatureHubView: View {
     ) -> some View {
         HStack(spacing: 12) {
             AppRowIcon(systemName: icon)
+
             VStack(alignment: .leading, spacing: 2) {
                 Text(language.text(titleKey))
                     .foregroundStyle(.primary)
