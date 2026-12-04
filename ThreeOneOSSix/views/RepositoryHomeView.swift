@@ -266,6 +266,8 @@ struct RepositoryNewView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .background(Color.clear)
             .navigationTitle(language.text("tab.new"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
