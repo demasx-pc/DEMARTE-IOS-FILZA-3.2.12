@@ -66,37 +66,28 @@ struct FeatureHubView: View {
                     Text(language.text("home.status"))
                 }
 
-                 Section {
-                    LabeledContent(
-                        language.text("license.name"),
-                        value: auth.licencaNome.isEmpty ? "-" : auth.licencaNome
-                    )
-                    .listRowBackground(Color.clear)
 
-                    LabeledContent(
-                        language.text("license.seller"),
-                        value: auth.licencaVendedor.isEmpty ? "-" : auth.licencaVendedor
-                    )
-                    .listRowBackground(Color.clear)
+                Section {
+                    Group {
+                        LabeledContent(
+                            language.text("license.name"),
+                            value: auth.licencaNome.isEmpty ? "-" : auth.licencaNome
+                        )
+                        .listRowBackground(Color.clear)
 
-                    LabeledContent(
-                        language.text("license.expiry"),
-                        value: auth.licencaExpiraEm.isEmpty ? "-" : String(auth.licencaExpiraEm.prefix(10))
-                    )
-                    .listRowBackground(Color.clear)
+                        LabeledContent(
+                            language.text("license.status"),
+                            value: auth.autenticado ? language.text("license.status_active") : "-"
+                        )
+                        .listRowBackground(Color.clear)
 
-                    LabeledContent(
-                        language.text("license.udid"),
-                        value: auth.deviceUDID
-                    )
-                    .listRowBackground(Color.clear)
-                    .contextMenu {
-                        Button(language.text("common.copy")) {
-                            UIPasteboard.general.string = auth.deviceUDID
+                        if auth.mostrarAvisoExpiracao {
+                            Text(language.text("license.expiring_soon"))
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                                .listRowBackground(Color.clear)
                         }
                     }
-                } header: {
-                    Text(language.text("license.section"))
                 }
 
                 if mostrarPersonalizacaoDispositivo {
@@ -149,67 +140,26 @@ struct FeatureHubView: View {
                             LaunchArtworkView()
                         } label: {
                             card(
-                                "home.card.launchartwork",
-                                detail: "home.card.launchartwork_detail",
+                                "home.card.wallpaper",
+                                detail: "home.card.wallpaper_detail",
                                 icon: "photo.on.rectangle.angled"
                             )
                         }
                         .listRowBackground(Color.clear)
 
                         NavigationLink {
-                            WallpaperLabView()
+                            NotificationSoundView()
                         } label: {
                             card(
-                                "home.card.wallpaperlab",
-                                detail: "home.card.wallpaperlab_detail",
-                                icon: "sparkles.rectangle.stack.fill"
+                                "home.card.notificationsound",
+                                detail: "home.card.notificationsound_detail",
+                                icon: "bell.badge.waveform"
                             )
                         }
                         .listRowBackground(Color.clear)
                     } header: {
-                        Text(language.text("home.section.personalization"))
+                        Text(language.text("home.section.device"))
                     }
-                }
-
-                Section {
-                    NavigationLink {
-                        PatchProjectsView()
-                    } label: {
-                        card(
-                            "home.card.patches",
-                            detail: "home.card.patches_detail",
-                            icon: "square.stack.3d.up.fill"
-                        )
-                    }
-                    .listRowBackground(Color.clear)
-
-                    NavigationLink {
-                        LegacyRepositoryExploreView(
-                            wallpapersSupported: false,
-                            onOpenSettings: onOpenSettings,
-                            onOpenLogs: onOpenLogs
-                        )
-                    } label: {
-                        card(
-                            "home.card.market",
-                            detail: "home.card.market_detail",
-                            icon: "bag.fill"
-                        )
-                    }
-                    .listRowBackground(Color.clear)
-
-                    NavigationLink {
-                        RepositorySourcesView()
-                    } label: {
-                        card(
-                            "home.card.sources",
-                            detail: "home.card.sources_detail",
-                            icon: "globe"
-                        )
-                    }
-                    .listRowBackground(Color.clear)
-                } header: {
-                    Text(language.text("home.section.content"))
                 }
 
                 if mostrarFerramentasAvancadas {
@@ -239,23 +189,23 @@ struct FeatureHubView: View {
                         .listRowBackground(Color.clear)
 
                         NavigationLink {
-                            NotificationSoundView()
+                            CleanerView()
                         } label: {
                             card(
-                                "home.card.sounds",
-                                detail: "home.card.sounds_detail",
-                                icon: "bell.badge.fill"
+                                "home.card.cleaner",
+                                detail: "home.card.cleaner_detail",
+                                icon: "trash.fill"
                             )
                         }
                         .listRowBackground(Color.clear)
 
                         NavigationLink {
-                            BackupCenterView()
+                            BackupTabView()
                         } label: {
                             card(
-                                "home.card.backups",
-                                detail: "home.card.backups_detail",
-                                icon: "externaldrive.fill"
+                                "home.card.backup",
+                                detail: "home.card.backup_detail",
+                                icon: "archivebox.fill"
                             )
                         }
                         .listRowBackground(Color.clear)
@@ -264,8 +214,8 @@ struct FeatureHubView: View {
                             WiFiShareView()
                         } label: {
                             card(
-                                "home.card.wifishare",
-                                detail: "home.card.wifishare_detail",
+                                "home.card.wifi",
+                                detail: "home.card.wifi_detail",
                                 icon: "wifi"
                             )
                         }
@@ -277,7 +227,7 @@ struct FeatureHubView: View {
                             card(
                                 "home.card.adlock",
                                 detail: "home.card.adlock_detail",
-                                icon: "megaphone.fill"
+                                icon: "hand.raised.fill"
                             )
                         }
                         .listRowBackground(Color.clear)
@@ -286,9 +236,9 @@ struct FeatureHubView: View {
                             AppSaveBackupView()
                         } label: {
                             card(
-                                "home.card.savebackups",
-                                detail: "home.card.savebackups_detail",
-                                icon: "arrow.down.doc.fill"
+                                "home.card.appsavebackup",
+                                detail: "home.card.appsavebackup_detail",
+                                icon: "externaldrive.fill.badge.timemachine"
                             )
                         }
                         .listRowBackground(Color.clear)
@@ -299,7 +249,7 @@ struct FeatureHubView: View {
                             card(
                                 "home.card.filereplace",
                                 detail: "home.card.filereplace_detail",
-                                icon: "arrow.triangle.2.circlepath"
+                                icon: "arrow.left.arrow.right.square.fill"
                             )
                         }
                         .listRowBackground(Color.clear)
@@ -310,7 +260,7 @@ struct FeatureHubView: View {
                             card(
                                 "home.card.migration",
                                 detail: "home.card.migration_detail",
-                                icon: "arrow.left.arrow.right.square.fill"
+                                icon: "arrow.left.arrow.right.circle.fill"
                             )
                         }
                         .badge(taskCenter.pendingResumes.count)
