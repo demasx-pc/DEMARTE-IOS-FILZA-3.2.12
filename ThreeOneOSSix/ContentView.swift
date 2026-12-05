@@ -166,6 +166,8 @@ struct ContentView: View {
                     )
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.clear)
             .navigationTitle("3106")
             .navigationSplitViewColumnWidth(min: 210, ideal: 240, max: 300)
         } detail: {
