@@ -132,6 +132,8 @@ struct FileBrowserView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .background(Color.clear)
+            .listRowBackground(Color.clear)                 
             .scrollContentBackground(.hidden)                 
             .environment(\.defaultMinListRowHeight, AppTheme.fileRowHeight)
             .scrollDismissesKeyboard(.interactively)
@@ -519,11 +521,11 @@ struct FileBrowserView: View {
             .listRowBackground(rowBackground(entry))
         }
     }
-
+    
     private func rowBackground(_ entry: FileEntry) -> Color {
-        highlightedEntryID == entry.id
-            ? AppTheme.accent.opacity(0.16)
-            : Color(uiColor: .secondarySystemGroupedBackground)
+    highlightedEntryID == entry.id
+        ? AppTheme.accent.opacity(0.16)
+        : Color.clear
     }
 
     private func scheduleHighlight(_ proxy: ScrollViewProxy) {
