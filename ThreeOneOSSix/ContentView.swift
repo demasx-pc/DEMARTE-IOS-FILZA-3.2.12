@@ -46,12 +46,19 @@ struct ContentView: View {
 #endif
     }
 
-    var body: some View {
-        Group {
-            if horizontalSizeClass == .regular {
-                regularLayout
-            } else {
-                compactLayout
+        var body: some View {
+        ZStack {
+            Image("LoginBackground")
+                .resizable()
+                .scaledToFill()
+                .ignoresSafeArea()
+
+            Group {
+                if horizontalSizeClass == .regular {
+                    regularLayout
+                } else {
+                    compactLayout
+                }
             }
         }
         .tint(AppTheme.accent)
