@@ -35,23 +35,19 @@ struct FeatureHubView: View {
             List {
                 Section {
                     LabeledContent(language.text("home.version"), value: appVersion)
-                    .listRowBackground(Color.clear)
                     LabeledContent(
                         language.text("home.backend"),
                         value: SandboxAccess.backend.displayName
                     )
-                    .listRowBackground(Color.clear)
                     if SandboxAccess.needsWorseQuery {
                         LabeledContent(
                             language.text("home.app_group"),
                             value: appGroupText
                         )
-                        .listRowBackground(Color.clear)
                         if SandboxAccess.appGroup == nil {
                             Text(language.text("home.app_group_warning"))
                                 .font(.caption)
                                 .foregroundStyle(.orange)
-                                .listRowBackground(Color.clear)
                         }
                     }
                 } header: {
@@ -63,32 +59,26 @@ struct FeatureHubView: View {
                         language.text("license.name"),
                         value: auth.licencaNome.isEmpty ? "-" : auth.licencaNome
                     )
-                    .listRowBackground(Color.clear)
                     LabeledContent(
                         language.text("license.seller"),
                         value: auth.licencaVendedor
                     )
-                    .listRowBackground(Color.clear)
                     LabeledContent(
                         language.text("license.expires"),
                         value: auth.licencaExpiraEm.isEmpty ? "-" : auth.licencaExpiraEm
                     )
-                    .listRowBackground(Color.clear)
                     LabeledContent(
                         language.text("license.days_left"),
                         value: auth.licencaDiasRestantes.isEmpty ? "-" : auth.licencaDiasRestantes
                     )
-                    .listRowBackground(Color.clear)
                     LabeledContent(
                         language.text("license.created"),
                         value: auth.licencaCriadaEm.isEmpty ? "-" : auth.licencaCriadaEm
                     )
-                    .listRowBackground(Color.clear)
                     LabeledContent(
                         language.text("license.last_login"),
                         value: auth.licencaUltimoLogin.isEmpty ? "-" : auth.licencaUltimoLogin
                     )
-                    .listRowBackground(Color.clear)
                 } header: {
                     Text(language.text("license.section"))
                 }
@@ -104,7 +94,6 @@ struct FeatureHubView: View {
                                 icon: "cpu.fill"
                             )
                         }
-                        .listRowBackground(Color.clear)
                         NavigationLink {
                             KeypadThemeView()
                         } label: {
@@ -114,7 +103,6 @@ struct FeatureHubView: View {
                                 icon: "circle.grid.3x3.fill"
                             )
                         }
-                        .listRowBackground(Color.clear)
 
                         NavigationLink {
                             SupervisedModeView()
@@ -125,7 +113,6 @@ struct FeatureHubView: View {
                                 icon: "checkmark.shield"
                             )
                         }
-                        .listRowBackground(Color.clear)
 
                         NavigationLink {
                             SystemSettingsView()
@@ -136,7 +123,6 @@ struct FeatureHubView: View {
                                 icon: "text.bubble"
                             )
                         }
-                        .listRowBackground(Color.clear)
 
                         NavigationLink {
                             LaunchArtworkView()
@@ -147,7 +133,6 @@ struct FeatureHubView: View {
                                 icon: "photo.on.rectangle.angled"
                             )
                         }
-                        .listRowBackground(Color.clear)
 
                         NavigationLink {
                             WallpaperLabView(
@@ -161,7 +146,6 @@ struct FeatureHubView: View {
                                 icon: "photo.on.rectangle.angled"
                             )
                         }
-                        .listRowBackground(Color.clear)
                     } header: {
                         Text(language.text("home.section.device"))
                     }
@@ -182,7 +166,6 @@ struct FeatureHubView: View {
                             icon: "square.stack.3d.up.fill"
                         )
                     }
-                    .listRowBackground(Color.clear)
 
                     if mostrarFerramentasAvancadas {
                         NavigationLink {
@@ -197,7 +180,6 @@ struct FeatureHubView: View {
                                 icon: "sparkles"
                             )
                         }
-                        .listRowBackground(Color.clear)
 
                         NavigationLink {
                             RepositorySourcesView(
@@ -211,7 +193,6 @@ struct FeatureHubView: View {
                                 icon: "shippingbox.fill"
                             )
                         }
-                        .listRowBackground(Color.clear)
                     }
                 } header: {
                     Text(language.text("home.section.apps"))
@@ -229,7 +210,6 @@ struct FeatureHubView: View {
                             )
                         }
                         .buttonStyle(.plain)
-                        .listRowBackground(Color.clear)
 
                         Button {
                             onSelectTab(.search)
@@ -241,7 +221,6 @@ struct FeatureHubView: View {
                             )
                         }
                         .buttonStyle(.plain)
-                        .listRowBackground(Color.clear)
 
                         NavigationLink {
                             NotificationSoundView()
@@ -252,7 +231,6 @@ struct FeatureHubView: View {
                                 icon: "speaker.wave.2.fill"
                             )
                         }
-                        .listRowBackground(Color.clear)
 
                         NavigationLink {
                             BackupCenterView()
@@ -263,7 +241,6 @@ struct FeatureHubView: View {
                                 icon: "externaldrive.fill"
                             )
                         }
-                        .listRowBackground(Color.clear)
 
                         NavigationLink {
                             WiFiShareView()
@@ -274,7 +251,6 @@ struct FeatureHubView: View {
                                 icon: "wifi"
                             )
                         }
-                        .listRowBackground(Color.clear)
 
                         NavigationLink {
                             AdCacheBlockerView()
@@ -285,7 +261,6 @@ struct FeatureHubView: View {
                                 icon: "megaphone.fill"
                             )
                         }
-                        .listRowBackground(Color.clear)
 
                         NavigationLink {
                             AppSaveBackupView()
@@ -296,7 +271,6 @@ struct FeatureHubView: View {
                                 icon: "arrow.down.doc.fill"
                             )
                         }
-                        .listRowBackground(Color.clear)
 
                         NavigationLink {
                             FileReplaceView()
@@ -304,10 +278,9 @@ struct FeatureHubView: View {
                             card(
                                 "home.card.filereplace",
                                 detail: "home.card.filereplace_detail",
-                                icon: "arrowshape.replace.forward.fill"
+                                icon: "arrow.line.left.arrow.line.right"
                             )
                         }
-                        .listRowBackground(Color.clear)
 
                         NavigationLink {
                             MigrationView()
@@ -318,7 +291,6 @@ struct FeatureHubView: View {
                                 icon: "arrow.left.arrow.right.square.fill"
                             )
                         }
-                        .listRowBackground(Color.clear)
                         .badge(taskCenter.pendingResumes.count)
                     } header: {
                         Text(language.text("home.section.data"))
@@ -335,7 +307,6 @@ struct FeatureHubView: View {
                             icon: "apple.terminal.fill"
                         )
                     }
-                    .listRowBackground(Color.clear)
 
                     if mostrarAgradecimentos {
                         NavigationLink {
@@ -347,11 +318,9 @@ struct FeatureHubView: View {
                                 icon: "heart.text.square.fill"
                             )
                         }
-                        .listRowBackground(Color.clear)
                     }
 
                     RespringButton()
-                        .listRowBackground(Color.clear)
 
                     Button(action: onOpenSettings) {
                         card(
@@ -361,14 +330,11 @@ struct FeatureHubView: View {
                         )
                     }
                     .buttonStyle(.plain)
-                    .listRowBackground(Color.clear)
                 } header: {
                     Text(language.text("home.section.about"))
                 }
             }
             .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .background(Color.clear)
             .navigationTitle(language.text("tab.features"))
             .navigationBarTitleDisplayMode(.inline)
             .opacity(entranceShown ? 1 : 0)
