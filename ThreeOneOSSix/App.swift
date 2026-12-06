@@ -24,37 +24,7 @@ struct ThreeOneOSSixApp: App {
         // the first render. A stored value always wins - see seedIfNeeded.
         LanguageResolver.seedIfNeeded()
         setupLogCapture()
-
-        UITableView.appearance().backgroundColor = .clear
-        UITableViewCell.appearance().backgroundColor = .clear
-        UICollectionView.appearance().backgroundColor = .clear
-        UICollectionViewCell.appearance().backgroundColor = .clear
-        UIScrollView.appearance().backgroundColor = .clear
-
-        let tabAppearance = UITabBarAppearance()
-        tabAppearance.configureWithTransparentBackground()
-        tabAppearance.backgroundColor = .clear
-        tabAppearance.shadowColor = .clear
-        UITabBar.appearance().standardAppearance = tabAppearance
-        UITabBar.appearance().scrollEdgeAppearance = tabAppearance
-        UITabBar.appearance().isTranslucent = true
-
-        let navAppearance = UINavigationBarAppearance()
-        navAppearance.configureWithTransparentBackground()
-        navAppearance.backgroundColor = .clear
-        navAppearance.shadowColor = .clear
-        UINavigationBar.appearance().standardAppearance = navAppearance
-        UINavigationBar.appearance().scrollEdgeAppearance = navAppearance
-        UINavigationBar.appearance().compactAppearance = navAppearance
-        UINavigationBar.appearance().isTranslucent = true
-        navAppearance.configureWithTransparentBackground()
-        navAppearance.backgroundColor = .clear
-        navAppearance.shadowColor = .clear
-        UINavigationBar.appearance().standardAppearance = navAppearance
-        UINavigationBar.appearance().scrollEdgeAppearance = navAppearance
-        UINavigationBar.appearance().compactAppearance = navAppearance
-        UINavigationBar.appearance().isTranslucent = true
-
+        
         let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let appBuild = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
         let cpu = DeviceCPU.cpuFamily.map { String(format: "0x%X", $0) } ?? "unknown"
