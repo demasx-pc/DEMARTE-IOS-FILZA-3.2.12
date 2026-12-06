@@ -336,6 +336,12 @@ struct FeatureHubView: View {
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
+            .background {
+                Image("LoginBackground")
+                    .resizable()
+                    .scaledToFill()
+                    .ignoresSafeArea()
+            }
             .navigationTitle(language.text("tab.features"))
             .navigationBarTitleDisplayMode(.inline)
             .opacity(entranceShown ? 1 : 0)
