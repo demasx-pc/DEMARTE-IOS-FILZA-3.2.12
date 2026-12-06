@@ -51,8 +51,8 @@ struct FeatureHubView: View {
                             Text(language.text("home.app_group_warning"))
                                 .font(.caption)
                                 .foregroundStyle(.orange)
+                                .listRowBackground(Color.clear)
                         }
-                        .listRowBackground(Color.clear)
                     }
                 } header: {
                     Text(language.text("home.status"))
@@ -351,6 +351,7 @@ struct FeatureHubView: View {
                     }
 
                     RespringButton()
+                        .listRowBackground(Color.clear)
 
                     Button(action: onOpenSettings) {
                         card(
@@ -360,6 +361,7 @@ struct FeatureHubView: View {
                         )
                     }
                     .buttonStyle(.plain)
+                    .listRowBackground(Color.clear)
                 } header: {
                     Text(language.text("home.section.about"))
                 }
