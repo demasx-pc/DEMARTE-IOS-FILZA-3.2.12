@@ -16,13 +16,7 @@ struct ContentView: View {
     @EnvironmentObject private var appState: AppState
 
     init() {
-        let tabAppearance = UITabBarAppearance()
-        tabAppearance.configureWithTransparentBackground()
-        UITabBar.appearance().standardAppearance = tabAppearance
-        UITabBar.appearance().scrollEdgeAppearance = tabAppearance
-
         UITableView.appearance().backgroundColor = .clear
-        UICollectionView.appearance().backgroundColor = .clear
 #if targetEnvironment(simulator)
         let arguments = ProcessInfo.processInfo.arguments
         let initialTab: Int
@@ -53,19 +47,11 @@ struct ContentView: View {
     }
 
     var body: some View {
-        ZStack {
-            Image("LoginBackground")
-                .resizable()
-                .scaledToFill()
-                .ignoresSafeArea()
-                .overlay(Color.black.opacity(0.35))
-
-            Group {
-                if horizontalSizeClass == .regular {
-                    regularLayout
-                } else {
-                    compactLayout
-                }
+        Group {
+            if horizontalSizeClass == .regular {
+                regularLayout
+            } else {
+                compactLayout
             }
         }
         .tint(AppTheme.accent)
@@ -107,13 +93,13 @@ struct ContentView: View {
         .overlay(alignment: .top) {
             // Kernel devices need a ran-once-per-launch unlock. The banner is
             // top-aligned so it reads before any list content, and only shows
-            // while the chain has not succeeded — a settled failure stays
+            // while the chain has not succeeded - a settled failure stays
             // visible through the Unlock screen rather than nagging here.
             if appState.needsUnlock {
                 // A NavigationLink here did nothing: this overlay lives
                 // outside the TabView / NavigationSplitView, so there is no
                 // navigation container to push into. The banner looked
-                // tappable and swallowed every tap (3.2.7–3.2.8-34 beta).
+                // tappable and swallowed every tap (3.2.7-3.2.8-34 beta).
                 Button {
                     showUnlockSheet = true
                 } label: {
@@ -153,14 +139,24 @@ struct ContentView: View {
             List {
                 ForEach(featureVisibility.visibleSections) { section in
                     Button {
-                        withAnimation(.easeInOut(duration: 0.18)) {
-                            tabNavigation.select(section.rawValue)
-                        }
+                        tabNavigation.select(section.rawValue)
                     } label: {
-                        Label(language.text(section.titleKey), systemImage: section.systemImage)
-                            .fontWeight(section.rawValue == tabNavigation.selectedTab ? .semibold : .regular)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
+                        HStack(spacing: 10) {
+                            Image(systemName: section.systemImage)
+                                .font(.system(size: 16, weight: .medium))
+                                .foregroundStyle(
+                                    section.rawValue == tabNavigation.selectedTab
+                                        ? AppTheme.accent
+                                        : .secondary
+                                )
+                                .frame(width: 18)
+                            Text(language.text(section.titleKey))
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(.primary)
+                        }
+                        .padding(.vertical, 4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .listRowBackground(
@@ -173,8 +169,6 @@ struct ContentView: View {
                     )
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(Color.clear)
             .navigationTitle("3106")
             .navigationSplitViewColumnWidth(min: 210, ideal: 240, max: 300)
         } detail: {
@@ -291,4 +285,3 @@ private struct CompactTabLabel: View {
         Text(title)
     }
 }
-
