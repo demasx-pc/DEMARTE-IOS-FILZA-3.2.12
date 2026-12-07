@@ -358,6 +358,12 @@ struct AppDataBrowserView: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(Color.black.opacity(0.30))
+            )
 
             Spacer()
 
