@@ -952,7 +952,8 @@ private struct PatchProjectDetailView: View {
     ) -> some View {
         patchInfoRow(label: label) {
             Text(value)
-                .foregroundStyle(.primary)
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.65), radius: 1.5, x: 0, y: 1)
         }
     }
 
@@ -962,28 +963,32 @@ private struct PatchProjectDetailView: View {
     ) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(label)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.white.opacity(0.90))
+                .shadow(color: .black.opacity(0.65), radius: 1.5, x: 0, y: 1)
             Spacer(minLength: 16)
             value()
                 .multilineTextAlignment(.trailing)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .font(.subheadline)
+        .font(.subheadline.weight(.semibold))
         .padding(.vertical, 5)
     }
 
     private func ruleSummary(_ rule: PatchRule) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(rule.bundleID)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.75), radius: 2, x: 0, y: 1)
             Text(rule.relativePath)
-                .font(.caption.monospaced())
-                .foregroundStyle(.secondary)
+                .font(.caption.monospaced().weight(.semibold))
+                .foregroundStyle(.white.opacity(0.88))
+                .shadow(color: .black.opacity(0.65), radius: 1.5, x: 0, y: 1)
                 .lineLimit(2)
             Label(rule.replacementFilename, systemImage: "arrow.triangle.2.circlepath")
-                .font(.caption)
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(AppTheme.accent)
+                .shadow(color: .black.opacity(0.65), radius: 1.5, x: 0, y: 1)
         }
         .padding(.vertical, 3)
     }
