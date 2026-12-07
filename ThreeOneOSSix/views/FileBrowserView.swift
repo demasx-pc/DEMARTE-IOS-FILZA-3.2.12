@@ -132,7 +132,12 @@ struct FileBrowserView: View {
                 }
             }
             .listStyle(.insetGrouped)
-            .background(Color.clear)
+            .background {
+                Image("AppBackground")
+                    .resizable()
+                    .scaledToFill()
+                    .ignoresSafeArea()
+            }
             .listRowBackground(Color.clear)                 
             .scrollContentBackground(.hidden)                 
             .environment(\.defaultMinListRowHeight, AppTheme.fileRowHeight)
