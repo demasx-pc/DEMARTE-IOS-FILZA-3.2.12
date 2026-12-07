@@ -337,7 +337,7 @@ struct FeatureHubView: View {
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
             .background {
-                Image("LoginBackground")
+                Image("AppBackground")
                     .resizable()
                     .scaledToFill()
                     .ignoresSafeArea()
