@@ -507,18 +507,21 @@ private struct PatchProjectRow: View {
             AppRowIcon(systemName: item.isLocked ? "lock.doc.fill" : "shippingbox.fill")
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.project?.name ?? language.text("patch.locked_project"))
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.primary)
+                    .font(.body.weight(.bold))
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.75), radius: 2, x: 0, y: 1)
                     .lineLimit(1)
                 InstalledContentKindBadge(kind: .patch, language: language)
                 if let author = item.project?.author, !author.isEmpty {
                     Text(language.text("patch.by_author", author))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.90))
+                        .shadow(color: .black.opacity(0.65), radius: 1.5, x: 0, y: 1)
                 }
                 Text(rowDetail)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.88))
+                    .shadow(color: .black.opacity(0.65), radius: 1.5, x: 0, y: 1)
             }
             Spacer()
             if item.summary.isPasswordProtected {
