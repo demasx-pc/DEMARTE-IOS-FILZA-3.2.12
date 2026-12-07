@@ -93,9 +93,14 @@ struct AppSearchField: View {
             Color(uiColor: .secondarySystemFill),
             in: RoundedRectangle(cornerRadius: 10, style: .continuous)
         )
-        .padding(.horizontal, AppTheme.pageInset)
+       }
+        .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background(.bar)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+        )
     }
 }
 
