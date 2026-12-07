@@ -86,7 +86,12 @@ struct CleanerView: View {
                 cleanerList
                     .listStyle(.insetGrouped)
                     .scrollContentBackground(.hidden)
-                    .background(Color.clear)
+                    .background {
+                        Image("AppBackground")
+                            .resizable()
+                            .scaledToFill()
+                            .ignoresSafeArea()
+                    }
             }
             .navigationTitle(language.text("cleaner.title"))
             .navigationBarTitleDisplayMode(.inline)
