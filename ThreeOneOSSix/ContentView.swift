@@ -48,7 +48,7 @@ struct ContentView: View {
 
         var body: some View {
         ZStack {
-            Image("LoginBackground")
+            Image("AppBackground")
                 .resizable()
                 .scaledToFill()
                 .ignoresSafeArea()
