@@ -522,7 +522,13 @@ private struct PatchProjectRow: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.88))
                     .shadow(color: .black.opacity(0.65), radius: 1.5, x: 0, y: 1)
-            }
+             }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(Color.black.opacity(0.30))
+            )
             Spacer()
             if item.summary.isPasswordProtected {
                 Image(systemName: "key.fill")
