@@ -157,7 +157,12 @@ struct PatchProjectsView: View {
                 }
                 .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
-                .background(Color.clear)
+                .background {
+                    Image("AppBackground")
+                        .resizable()
+                        .scaledToFill()
+                        .ignoresSafeArea()
+                }
             }
             .navigationTitle(language.text("tab.installed"))
             .navigationBarTitleDisplayMode(.inline)
@@ -622,7 +627,12 @@ struct PatchUnlockView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Color.clear)
+            .background {
+                Image("AppBackground")
+                    .resizable()
+                    .scaledToFill()
+                    .ignoresSafeArea()
+            }
             .navigationTitle(language.text("patch.unlock"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -840,7 +850,12 @@ private struct PatchProjectDetailView: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .background(Color.clear)
+        .background {
+            Image("AppBackground")
+                .resizable()
+                .scaledToFill()
+                .ignoresSafeArea()
+         }
         .navigationTitle(item?.project?.name ?? language.text("patch.title"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
