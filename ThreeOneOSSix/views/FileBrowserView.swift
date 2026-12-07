@@ -1883,12 +1883,15 @@ private struct FileEntryRow: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(entry.name)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.75), radius: 2, x: 0, y: 1)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                     .truncationMode(.middle)
                 Text(detailText)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.90))
+                    .shadow(color: .black.opacity(0.65), radius: 1.5, x: 0, y: 1)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
