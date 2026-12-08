@@ -86,13 +86,6 @@ struct AppSearchField: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(clearLabel)
             }
-        }
-        .padding(.horizontal, 11)
-        .frame(minHeight: 36)
-        .background(
-            Color(uiColor: .secondarySystemFill),
-            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-        )
        }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
