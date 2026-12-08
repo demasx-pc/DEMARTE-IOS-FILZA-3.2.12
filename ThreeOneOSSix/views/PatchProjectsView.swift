@@ -508,27 +508,18 @@ private struct PatchProjectRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.project?.name ?? language.text("patch.locked_project"))
                     .font(.body.weight(.bold))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.75), radius: 2, x: 0, y: 1)
+                    .foregroundStyle(.primary)
                     .lineLimit(1)
                 InstalledContentKindBadge(kind: .patch, language: language)
                 if let author = item.project?.author, !author.isEmpty {
                     Text(language.text("patch.by_author", author))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.90))
-                        .shadow(color: .black.opacity(0.65), radius: 1.5, x: 0, y: 1)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
                 Text(rowDetail)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.88))
-                    .shadow(color: .black.opacity(0.65), radius: 1.5, x: 0, y: 1)
-             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Color.black.opacity(0.30))
-            )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Spacer()
             if item.summary.isPasswordProtected {
                 Image(systemName: "key.fill")
