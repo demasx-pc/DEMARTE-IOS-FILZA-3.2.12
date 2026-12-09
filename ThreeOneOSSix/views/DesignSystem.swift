@@ -121,3 +121,90 @@ struct AppLogo: View {
         .accessibilityHidden(true)
     }
 }
+
+// MARK: - Seasonal (Christmas)
+
+struct SeasonalSnowOverlay: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let flakeCount: Int
+
+    init(flakeCount: Int = 26) {
+        self.flakeCount = flakeCount
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack {
+                ForEach(0..<flakeCount, id: \.self) { index in
+                    SnowFlakeView(
+                        containerSize: proxy.size,
+                        index: index,
+                        reduceMotion: reduceMotion
+                    )
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct SnowFlakeView: View {
+    let containerSize: CGSize
+    let index: Int
+    let reduceMotion: Bool
+
+    @State private var yOffset: CGFloat = -40
+    @State private var xDrift: CGFloat = 0
+    @State private var opacity: Double = 0.0
+
+    private var seed: CGFloat { CGFloat((index * 37) % 100) / 100.0 }
+    private var size: CGFloat { 6 + (seed * 8) }              // 6...14
+    private var xBase: CGFloat {
+        let w = max(containerSize.width, 1)
+        return w * seed
+    }
+    private var fallDuration: Double { 11 + Double(seed) * 9 }  // 11...20s (lento)
+    private var delay: Double { Double(index) * 0.35 }
+    private var drift: CGFloat { 10 + seed * 18 }
+
+    var body: some View {
+        Text("❄︎")
+            .font(.system(size: size))
+            .foregroundStyle(.white.opacity(0.88))
+            .shadow(color: .white.opacity(0.35), radius: 2)
+            .position(x: min(max(8, xBase + xDrift), max(containerSize.width - 8, 8)),
+                      y: yOffset)
+            .opacity(opacity)
+            .onAppear {
+                let h = max(containerSize.height, 1)
+                if reduceMotion {
+                    yOffset = h * (0.15 + seed * 0.7)
+                    xDrift = 0
+                    opacity = 0.25
+                    return
+                }
+                yOffset = -30 - (seed * 140)
+                opacity = 0.0
+                withAnimation(.easeOut(duration: 0.8).delay(delay)) {
+                    opacity = 0.45 + Double(seed) * 0.40
+                }
+                withAnimation(
+                    .linear(duration: fallDuration)
+                    .delay(delay)
+                    .repeatForever(autoreverses: false)
+                ) {
+                    yOffset = h + 40
+                }
+                withAnimation(
+                    .easeInOut(duration: 3.2)
+                    .delay(delay)
+                    .repeatForever(autoreverses: true)
+                ) {
+                    xDrift = drift
+                }
+            }
+    }
+}
