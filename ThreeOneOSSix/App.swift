@@ -101,6 +101,9 @@ struct ThreeOneOSSixApp: App {
                     .opacity(showOnboarding ? 0 : 1)
                     .allowsHitTesting(!showOnboarding)
 
+                SeasonalSnowOverlay(flakeCount: 26)
+                    .opacity(showOnboarding ? 0 : 1)
+
                 if showOnboarding {
                     OnboardingView {
                         OnboardingStore.markCompleted()
