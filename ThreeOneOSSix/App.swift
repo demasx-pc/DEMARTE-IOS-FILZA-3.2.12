@@ -124,7 +124,7 @@ struct ThreeOneOSSixApp: App {
                 }
             }
             .tint(AppTheme.accent)
-            .displayIdentityAttribution(isPresented: $showAttribution, enabled: !showOnboarding)displayIdentityAttribution(isPresented: $showAttribution, enabled: !showOnboarding)
+            .displayIdentityAttribution(isPresented: $showAttribution, enabled: !showOnboarding)
             .sheet(isPresented: $showAttribution) {
                 DisplayAttributionSheet()
             }
