@@ -83,7 +83,7 @@ struct AppSearchField: View {
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(.tertiary)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.appBubble)
                 .accessibilityLabel(clearLabel)
             }
        }
