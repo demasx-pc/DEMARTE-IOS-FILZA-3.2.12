@@ -24,7 +24,7 @@ struct FilesTabSwitcherView: View {
                             } label: {
                                 FileFavoriteRow(favorite: favorite)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.appBubble)
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 Button(role: .destructive) {
                                     favoritesStore.remove(path: favorite.path)
@@ -48,7 +48,7 @@ struct FilesTabSwitcherView: View {
                         } label: {
                             tabRow(tab)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.appBubble)
                         .contextMenu { tabActions(tab) }
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button(role: .destructive) {
