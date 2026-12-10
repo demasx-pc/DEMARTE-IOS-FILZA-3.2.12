@@ -162,7 +162,7 @@ private struct SnowFlakeView: View {
     @State private var opacity: Double = 0.0
     @State private var rotation: Double = 0
 
-    private let symbols = ["❄︎", "❅", "❆", "✻", "✼"]
+    private let symbols = ["❄︎"]
 
     private var seed: CGFloat { CGFloat((index * 37) % 100) / 100.0 }
     private var symbol: String { symbols[index % symbols.count] }
@@ -197,9 +197,14 @@ private struct SnowFlakeView: View {
             return
         }
 
-        opacity = 0.45 + (Double(seed) * 0.35)
-        xDrift = 0
-        yOffset = (seed * (h + 120)) - 60
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) {
+            opacity = 0.45 + (Double(seed) * 0.35)
+            xDrift = 0
+            rotation = 0
+            yOffset = -60 - (seed * 220)
+        }
 
         withAnimation(.easeInOut(duration: 3.0 + Double(seed)).repeatForever(autoreverses: true)) {
             xDrift = driftAmount
@@ -208,19 +213,15 @@ private struct SnowFlakeView: View {
             rotation = 360
         }
 
-        let totalTravel = h + 120
-        let remaining = max(40, (h + 60) - yOffset)
-        let firstDuration = fallDuration * Double(remaining / totalTravel)
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + initialDelay) {
-            animateFall(duration: max(0.4, firstDuration), height: h, first: true)
+        DispatchQueue.main.async {
+            animateFall(duration: fallDuration, height: h, first: true)
         }
     }
 
     private func animateFall(duration: Double, height: CGFloat, first: Bool) {
         let h = max(containerSize.height, 1)
         let endY = h + 60
-        let startY: CGFloat = -60 - (seed * 80)
+        let startY: CGFloat = -60 - (seed * 220)
 
         if !first {
             var t = Transaction()
@@ -228,11 +229,15 @@ private struct SnowFlakeView: View {
             withTransaction(t) { yOffset = startY }
         }
 
-        withAnimation(.linear(duration: duration)) {
+        let distance = endY - yOffset
+        let totalDistance = endY - startY
+        let dur = max(0.4, duration * Double(distance / max(totalDistance, 1)))
+
+        withAnimation(.linear(duration: dur)) {
             yOffset = endY
         }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + duration) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + dur) {
             guard !reduceMotion else { return }
             animateFall(duration: fallDuration, height: h, first: false)
         }
