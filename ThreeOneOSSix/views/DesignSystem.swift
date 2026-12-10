@@ -162,15 +162,17 @@ private struct SnowFlakeView: View {
     @State private var opacity: Double = 0.0
     @State private var rotation: Double = 0
 
-    private let symbols = ["❄︎"]
+    private let symbols = ["✻"]
 
     private var seed: CGFloat { CGFloat((index * 37) % 100) / 100.0 }
+    private var xSeed: CGFloat { CGFloat((index * 73 + 17) % 100) / 100.0 }
+    private var ySeed: CGFloat { CGFloat((index * 41 + 29) % 100) / 100.0 }
     private var symbol: String { symbols[index % symbols.count] }
     private var flakeSize: CGFloat { 6 + (seed * 9) }
-    private var xBase: CGFloat { max(containerSize.width, 1) * seed }
+    private var xBase: CGFloat { max(containerSize.width, 1) * xSeed }
     private var fallDuration: Double { 8.0 + Double(seed) * 7.0 }
     private var driftAmount: CGFloat { 10 + (seed * 18) }
-    private var initialDelay: Double { Double((index * 13) % 30) * 0.12 }
+    private var initialDelay: Double { 0 }
 
     var body: some View {
         Text(symbol)
@@ -190,12 +192,14 @@ private struct SnowFlakeView: View {
         let h = max(containerSize.height, 1)
 
         if reduceMotion {
-            yOffset = h * (0.15 + (seed * 0.7))
+            yOffset = h * (0.15 + (ySeed * 0.7))
             xDrift = 0
             opacity = 0.28
             rotation = 0
             return
         }
+
+        let startY = (ySeed * (h + 120)) - 60
 
         var t = Transaction()
         t.disablesAnimations = true
@@ -203,7 +207,7 @@ private struct SnowFlakeView: View {
             opacity = 0.45 + (Double(seed) * 0.35)
             xDrift = 0
             rotation = 0
-            yOffset = -60 - (seed * 220)
+            yOffset = startY
         }
 
         withAnimation(.easeInOut(duration: 3.0 + Double(seed)).repeatForever(autoreverses: true)) {
@@ -213,15 +217,19 @@ private struct SnowFlakeView: View {
             rotation = 360
         }
 
+        let totalTravel = h + 120
+        let remaining = max(40, (h + 60) - startY)
+        let firstDuration = fallDuration * Double(remaining / totalTravel)
+
         DispatchQueue.main.async {
-            animateFall(duration: fallDuration, height: h, first: true)
+            animateFall(duration: max(0.4, firstDuration), height: h, first: true)
         }
     }
 
     private func animateFall(duration: Double, height: CGFloat, first: Bool) {
         let h = max(containerSize.height, 1)
         let endY = h + 60
-        let startY: CGFloat = -60 - (seed * 220)
+        let startY: CGFloat = -60 - (ySeed * 120)
 
         if !first {
             var t = Transaction()
@@ -229,15 +237,11 @@ private struct SnowFlakeView: View {
             withTransaction(t) { yOffset = startY }
         }
 
-        let distance = endY - yOffset
-        let totalDistance = endY - startY
-        let dur = max(0.4, duration * Double(distance / max(totalDistance, 1)))
-
-        withAnimation(.linear(duration: dur)) {
+        withAnimation(.linear(duration: duration)) {
             yOffset = endY
         }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + dur) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration) {
             guard !reduceMotion else { return }
             animateFall(duration: fallDuration, height: h, first: false)
         }
