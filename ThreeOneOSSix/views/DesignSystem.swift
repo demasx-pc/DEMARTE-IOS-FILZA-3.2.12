@@ -247,3 +247,42 @@ private struct SnowFlakeView: View {
         }
     }
 }
+
+// MARK: - Touch feedback (bubble)
+
+struct AppBubbleButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
+            .opacity(configuration.isPressed ? 0.88 : 1.0)
+            .brightness(configuration.isPressed ? -0.02 : 0)
+            .animation(.spring(response: 0.26, dampingFraction: 0.72, blendDuration: 0.12), value: configuration.isPressed)
+    }
+}
+
+extension ButtonStyle where Self == AppBubbleButtonStyle {
+    static var appBubble: AppBubbleButtonStyle { .init() }
+}
+
+struct AppPressEffectModifier: ViewModifier {
+    @GestureState private var pressed = false
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(pressed ? 0.97 : 1.0)
+            .opacity(pressed ? 0.90 : 1.0)
+            .animation(.spring(response: 0.24, dampingFraction: 0.74), value: pressed)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 0)
+                    .updating($pressed) { _, state, _ in
+                        state = true
+                    }
+            )
+    }
+}
+
+extension View {
+    func appPressEffect() -> some View {
+        modifier(AppPressEffectModifier())
+    }
+}
