@@ -209,7 +209,7 @@ struct FeatureHubView: View {
                                 icon: "folder.fill"
                             )
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.appBubble)
 
                         Button {
                             onSelectTab(.search)
@@ -220,7 +220,7 @@ struct FeatureHubView: View {
                                 icon: "magnifyingglass"
                             )
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.appBubble)
 
                         NavigationLink {
                             NotificationSoundView()
@@ -329,7 +329,7 @@ struct FeatureHubView: View {
                             icon: "gear"
                         )
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.appBubble)
                 } header: {
                     Text(language.text("home.section.about"))
                 }
