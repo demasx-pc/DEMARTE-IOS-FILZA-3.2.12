@@ -128,22 +128,23 @@ struct SeasonalSnowOverlay: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let flakeCount: Int
 
-    init(flakeCount: Int = 26) {
+    init(flakeCount: Int = 28) {
         self.flakeCount = flakeCount
     }
 
     var body: some View {
         GeometryReader { proxy in
+            let size = proxy.size
             ZStack {
                 ForEach(0..<flakeCount, id: \.self) { index in
                     SnowFlakeView(
-                        containerSize: proxy.size,
+                        containerSize: size,
                         index: index,
                         reduceMotion: reduceMotion
                     )
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(width: size.width, height: size.height)
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
@@ -156,55 +157,84 @@ private struct SnowFlakeView: View {
     let index: Int
     let reduceMotion: Bool
 
-    @State private var yOffset: CGFloat = -40
+    @State private var yOffset: CGFloat = -60
     @State private var xDrift: CGFloat = 0
     @State private var opacity: Double = 0.0
+    @State private var rotation: Double = 0
+
+    private let symbols = ["❄︎", "❅", "❆", "✻", "✼"]
 
     private var seed: CGFloat { CGFloat((index * 37) % 100) / 100.0 }
-    private var size: CGFloat { 6 + (seed * 8) }              // 6...14
-    private var xBase: CGFloat {
-        let w = max(containerSize.width, 1)
-        return w * seed
-    }
-    private var fallDuration: Double { 11 + Double(seed) * 9 }  // 11...20s (lento)
-    private var delay: Double { Double(index) * 0.35 }
-    private var drift: CGFloat { 10 + seed * 18 }
+    private var symbol: String { symbols[index % symbols.count] }
+    private var flakeSize: CGFloat { 6 + (seed * 9) }
+    private var xBase: CGFloat { max(containerSize.width, 1) * seed }
+    private var fallDuration: Double { 8.0 + Double(seed) * 7.0 }
+    private var driftAmount: CGFloat { 10 + (seed * 18) }
+    private var initialDelay: Double { Double((index * 13) % 30) * 0.12 }
 
     var body: some View {
-        Text("❄︎")
-            .font(.system(size: size))
+        Text(symbol)
+            .font(.system(size: flakeSize))
             .foregroundStyle(.white.opacity(0.88))
-            .shadow(color: .white.opacity(0.35), radius: 2)
-            .position(x: min(max(8, xBase + xDrift), max(containerSize.width - 8, 8)),
-                      y: yOffset)
+            .shadow(color: .white.opacity(0.30), radius: 2)
+            .rotationEffect(.degrees(rotation))
+            .position(
+                x: min(max(8, xBase + xDrift), max(containerSize.width - 8, 8)),
+                y: yOffset
+            )
             .opacity(opacity)
-            .onAppear {
-                let h = max(containerSize.height, 1)
-                if reduceMotion {
-                    yOffset = h * (0.15 + seed * 0.7)
-                    xDrift = 0
-                    opacity = 0.25
-                    return
-                }
-                yOffset = -30 - (seed * 140)
-                opacity = 0.0
-                withAnimation(.easeOut(duration: 0.8).delay(delay)) {
-                    opacity = 0.45 + Double(seed) * 0.40
-                }
-                withAnimation(
-                    .linear(duration: fallDuration)
-                    .delay(delay)
-                    .repeatForever(autoreverses: false)
-                ) {
-                    yOffset = h + 40
-                }
-                withAnimation(
-                    .easeInOut(duration: 3.2)
-                    .delay(delay)
-                    .repeatForever(autoreverses: true)
-                ) {
-                    xDrift = drift
-                }
-            }
+            .onAppear { start() }
+    }
+
+    private func start() {
+        let h = max(containerSize.height, 1)
+
+        if reduceMotion {
+            yOffset = h * (0.15 + (seed * 0.7))
+            xDrift = 0
+            opacity = 0.28
+            rotation = 0
+            return
+        }
+
+        opacity = 0.45 + (Double(seed) * 0.35)
+        xDrift = 0
+        yOffset = (seed * (h + 120)) - 60
+
+        withAnimation(.easeInOut(duration: 3.0 + Double(seed)).repeatForever(autoreverses: true)) {
+            xDrift = driftAmount
+        }
+        withAnimation(.linear(duration: 6.0 + Double(seed) * 4.0).repeatForever(autoreverses: false)) {
+            rotation = 360
+        }
+
+        let totalTravel = h + 120
+        let remaining = max(40, (h + 60) - yOffset)
+        let firstDuration = fallDuration * Double(remaining / totalTravel)
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + initialDelay) {
+            animateFall(duration: max(0.4, firstDuration), height: h, first: true)
+        }
+    }
+
+    private func animateFall(duration: Double, height: CGFloat, first: Bool) {
+        let h = max(containerSize.height, 1)
+        let endY = h + 60
+        let startY: CGFloat = -60 - (seed * 80)
+
+        if !first {
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) { yOffset = startY }
+        }
+
+        withAnimation(.linear(duration: duration)) {
+            yOffset = endY
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration) {
+            guard !reduceMotion else { return }
+            animateFall(duration: fallDuration, height: h, first: false)
+        }
     }
 }
