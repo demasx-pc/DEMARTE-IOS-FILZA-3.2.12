@@ -253,10 +253,15 @@ private struct SnowFlakeView: View {
 struct AppBubbleButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.92 : 1.0)
-            .opacity(configuration.isPressed ? 0.82 : 1.0)
-            .brightness(configuration.isPressed ? -0.04 : 0)
-            .animation(.spring(response: 0.22, dampingFraction: 0.55, blendDuration: 0.10), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.84 : 1.0)
+            .opacity(configuration.isPressed ? 0.58 : 1.0)
+            .brightness(configuration.isPressed ? -0.10 : 0)
+            .animation(.spring(response: 0.16, dampingFraction: 0.38, blendDuration: 0.05), value: configuration.isPressed)
+            .onChange(of: configuration.isPressed) { pressed in
+                if pressed {
+                    UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: 1.0)
+                }
+            }
     }
 }
 
@@ -269,18 +274,20 @@ struct AppPressEffectModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .scaleEffect(pressed ? 0.94 : 1.0)
-            .opacity(pressed ? 0.86 : 1.0)
-            .animation(.spring(response: 0.22, dampingFraction: 0.58), value: pressed)
+            .scaleEffect(pressed ? 0.90 : 1.0)
+            .opacity(pressed ? 0.72 : 1.0)
+            .animation(.spring(response: 0.16, dampingFraction: 0.42), value: pressed)
             .simultaneousGesture(
                 DragGesture(minimumDistance: 0)
                     .updating($pressed) { _, state, _ in
                         state = true
                     }
+                    .onChanged { _ in
+                        UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: 0.9)
+                    }
             )
     }
 }
-
 extension View {
     func appPressEffect() -> some View {
         modifier(AppPressEffectModifier())
