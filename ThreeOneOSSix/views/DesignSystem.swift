@@ -253,10 +253,10 @@ private struct SnowFlakeView: View {
 struct AppBubbleButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
-            .opacity(configuration.isPressed ? 0.88 : 1.0)
-            .brightness(configuration.isPressed ? -0.02 : 0)
-            .animation(.spring(response: 0.26, dampingFraction: 0.72, blendDuration: 0.12), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.92 : 1.0)
+            .opacity(configuration.isPressed ? 0.82 : 1.0)
+            .brightness(configuration.isPressed ? -0.04 : 0)
+            .animation(.spring(response: 0.22, dampingFraction: 0.55, blendDuration: 0.10), value: configuration.isPressed)
     }
 }
 
@@ -269,9 +269,9 @@ struct AppPressEffectModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .scaleEffect(pressed ? 0.97 : 1.0)
-            .opacity(pressed ? 0.90 : 1.0)
-            .animation(.spring(response: 0.24, dampingFraction: 0.74), value: pressed)
+            .scaleEffect(pressed ? 0.94 : 1.0)
+            .opacity(pressed ? 0.86 : 1.0)
+            .animation(.spring(response: 0.22, dampingFraction: 0.58), value: pressed)
             .simultaneousGesture(
                 DragGesture(minimumDistance: 0)
                     .updating($pressed) { _, state, _ in
