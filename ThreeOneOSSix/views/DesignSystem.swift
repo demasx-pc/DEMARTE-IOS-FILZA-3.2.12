@@ -253,7 +253,7 @@ private struct SnowFlakeView: View {
 
 struct AppBubbleButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        let base = configuration.label
             .scaleEffect(configuration.isPressed ? 0.84 : 1.0)
             .opacity(configuration.isPressed ? 0.58 : 1.0)
             .brightness(configuration.isPressed ? -0.10 : 0)
@@ -263,9 +263,14 @@ struct AppBubbleButtonStyle: ButtonStyle {
                     UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: 1.0)
                 }
             }
+
+        if configuration.role == .destructive {
+            base.foregroundStyle(.red)
+        } else {
+            base
+        }
     }
 }
-
 extension ButtonStyle where Self == AppBubbleButtonStyle {
     static var appBubble: AppBubbleButtonStyle { .init() }
 }
