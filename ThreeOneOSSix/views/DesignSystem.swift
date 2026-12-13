@@ -299,3 +299,16 @@ extension View {
         modifier(AppPressEffectModifier())
     }
 }
+
+enum AppWindowTransition {
+    static let tab = AnyTransition.asymmetric(
+        insertion: .move(edge: .trailing).combined(with: .opacity),
+        removal: .move(edge: .leading).combined(with: .opacity)
+    )
+}
+
+extension View {
+    func appTabTransition() -> some View {
+        self.transition(AppWindowTransition.tab)
+    }
+}
