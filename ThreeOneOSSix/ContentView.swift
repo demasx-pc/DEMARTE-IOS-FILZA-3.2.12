@@ -148,7 +148,9 @@ struct ContentView: View {
             List {
                 ForEach(featureVisibility.visibleSections) { section in
                     Button {
-                        tabNavigation.select(section.rawValue)
+                        withAnimation(.smooth(duration: 0.24)) {
+                            tabNavigation.select(section.rawValue)
+                        }
                     } label: {
                         HStack(spacing: 10) {
                             Image(systemName: section.systemImage)
@@ -183,6 +185,8 @@ struct ContentView: View {
         } detail: {
             sectionContent(selectedVisibleSection)
                 .id(selectedVisibleSection.rawValue)
+                .appTabTransition()
+                .animation(.smooth(duration: 0.24), value: selectedVisibleSection.rawValue)
         }
         .navigationSplitViewStyle(.balanced)
     }
