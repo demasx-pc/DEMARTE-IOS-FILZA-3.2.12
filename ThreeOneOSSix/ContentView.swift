@@ -130,6 +130,7 @@ struct ContentView: View {
         TabView(selection: tabSelection) {
             ForEach(featureVisibility.visibleSections) { section in
                 sectionContent(section)
+                    .appTabTransition()
                     .tabItem {
                         CompactTabLabel(
                             title: language.text(section.titleKey),
@@ -139,6 +140,7 @@ struct ContentView: View {
                     .tag(section.rawValue)
             }
         }
+        .animation(.smooth(duration: 0.24), value: tabNavigation.selectedTab)
     }
 
     private var regularLayout: some View {
