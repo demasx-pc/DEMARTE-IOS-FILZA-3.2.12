@@ -43,7 +43,9 @@ struct FilesTabSwitcherView: View {
                 Section {
                     ForEach(session.tabs) { tab in
                         Button {
-                            session.selectTab(tab.id)
+                            withAnimation(.smooth(duration: 0.20)) {
+                                session.selectTab(tab.id)
+                            }
                             dismiss()
                         } label: {
                             tabRow(tab)
@@ -52,7 +54,9 @@ struct FilesTabSwitcherView: View {
                         .contextMenu { tabActions(tab) }
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button(role: .destructive) {
-                                session.closeTab(tab.id)
+                                withAnimation(.smooth(duration: 0.20)) {
+                                    session.closeTab(tab.id)
+                                }
                             } label: {
                                 Label(language.text("browser.close_tab"), systemImage: "xmark")
                             }
@@ -76,7 +80,9 @@ struct FilesTabSwitcherView: View {
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button {
-                        session.openTab()
+                        withAnimation(.smooth(duration: 0.20)) {
+                            session.openTab()
+                        }
                         dismiss()
                     } label: {
                         Image(systemName: "plus")
@@ -141,12 +147,16 @@ struct FilesTabSwitcherView: View {
             Label(language.text("browser.rename_tab"), systemImage: "pencil")
         }
         Button {
-            session.closeOtherTabs(keeping: tab.id)
+            withAnimation(.smooth(duration: 0.20)) {
+                session.closeOtherTabs(keeping: tab.id)
+            }
         } label: {
             Label(language.text("browser.close_other_tabs"), systemImage: "square.on.square.dashed")
         }
         Button(role: .destructive) {
-            session.closeTab(tab.id)
+            withAnimation(.smooth(duration: 0.20)) {
+                session.closeTab(tab.id)
+            }
         } label: {
             Label(language.text("browser.close_tab"), systemImage: "xmark")
         }
