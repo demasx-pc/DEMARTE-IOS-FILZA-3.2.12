@@ -14,7 +14,8 @@ struct AppDataBrowserView: View {
     @State private var loadingStartedAt: Date?
     @State private var loadingElapsedSeconds: Int = 0
     @State private var loadingTimerTask: Task<Void, Never>?
-    @State private var loadingTitle: String = "Carregando APPS - DEMARTE IOS"
+    @State private var loadingTitle: String = "Carregando app's - DEMARTE IOS"
+    @State private var loadingProgress: Double = 0
     @State private var searchText = ""
     @State private var errorMessage: String?
     @State private var hasLoaded = false
@@ -310,12 +311,13 @@ struct AppDataBrowserView: View {
                             .foregroundStyle(.primary)
                             .multilineTextAlignment(.center)
 
-                        ProgressView()
+                        ProgressView(value: min(max(loadingProgress, 0), 1))
                             .progressViewStyle(.linear)
                             .tint(AppTheme.accent)
                             .frame(maxWidth: 260)
+                            .animation(.easeOut(duration: 0.25), value: loadingProgress)
 
-                        Text("\(loadingElapsedSeconds)s")
+                        Text("\(Int(min(max(loadingProgress, 0), 1) * 100))% • \(loadingElapsedSeconds)s")
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
@@ -515,11 +517,16 @@ struct AppDataBrowserView: View {
         let reloadStarted = CFAbsoluteTimeGetCurrent()
         loadingStartedAt = Date()
         loadingElapsedSeconds = 0
+        loadingProgress = 0.05
         loadingTimerTask?.cancel()
         loadingTimerTask = Task { @MainActor in
             while !Task.isCancelled {
                 if let loadingStartedAt {
-                    loadingElapsedSeconds = Int(Date().timeIntervalSince(loadingStartedAt))
+                    let elapsed = Date().timeIntervalSince(loadingStartedAt)
+                    loadingElapsedSeconds = Int(elapsed)
+                    // Sobe em tempo real até 92%; conclusão real força 100%.
+                    let timed = min(0.92, (elapsed / 28.0) * 0.92)
+                    loadingProgress = max(loadingProgress, timed)
                 }
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
             }
@@ -542,6 +549,7 @@ struct AppDataBrowserView: View {
             }
             apps = sortedCatalog
             unidentifiedApps = []
+            loadingProgress = max(loadingProgress, 0.35)
             isLoading = false
             hasLoaded = true
             log(
@@ -573,6 +581,7 @@ struct AppDataBrowserView: View {
                         DispatchQueue.main.async {
                             apps = sortedCatalog
                             unidentifiedApps = []
+                            loadingProgress = max(loadingProgress, 0.35)
                             isLoading = false
                             hasLoaded = true
                         }
@@ -614,6 +623,7 @@ struct AppDataBrowserView: View {
                         unidentifiedApps = preliminary.filter {
                             !ContainerPresentationPolicy.isIdentified(bundleID: $0.bundleID)
                         }
+                        loadingProgress = max(loadingProgress, 0.45)
                         isLoading = false
                         hasLoaded = true
                     }
@@ -670,6 +680,7 @@ struct AppDataBrowserView: View {
             DispatchQueue.main.async {
                 apps = preliminaryIdentified
                 unidentifiedApps = preliminaryUnidentified
+                loadingProgress = max(loadingProgress, 0.55)
                 isLoading = false
             }
 
@@ -724,6 +735,7 @@ struct AppDataBrowserView: View {
                     DispatchQueue.main.async {
                         apps = identified
                         unidentifiedApps = unidentified
+                        loadingProgress = max(loadingProgress, 0.75)
                     }
                 }
             } else {
@@ -766,6 +778,7 @@ struct AppDataBrowserView: View {
             DispatchQueue.main.async {
                 apps = identified
                 unidentifiedApps = unidentified
+                loadingProgress = 1.0
                 isLoading = false
                 isResolving = false
                 loadingTimerTask?.cancel()
