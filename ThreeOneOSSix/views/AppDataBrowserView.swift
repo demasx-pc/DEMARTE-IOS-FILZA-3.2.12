@@ -315,11 +315,6 @@ struct AppDataBrowserView: View {
                             .tint(AppTheme.accent)
                             .frame(maxWidth: 260)
 
-                        Text(status.message(language: language))
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-
                         Text("\(loadingElapsedSeconds)s")
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
