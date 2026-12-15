@@ -140,7 +140,7 @@ struct ContentView: View {
                     .tag(section.rawValue)
             }
         }
-        .animation(.smooth(duration: 0.42), value: tabNavigation.selectedTab)
+        .animation(.smooth(duration: 0.80), value: tabNavigation.selectedTab)
     }
 
     private var regularLayout: some View {
@@ -148,7 +148,7 @@ struct ContentView: View {
             List {
                 ForEach(featureVisibility.visibleSections) { section in
                     Button {
-                        withAnimation(.smooth(duration: 0.42)) {
+                        withAnimation(.smooth(duration: 0.80)) {
                             tabNavigation.select(section.rawValue)
                         }
                     } label: {
@@ -186,7 +186,7 @@ struct ContentView: View {
             sectionContent(selectedVisibleSection)
                 .id(selectedVisibleSection.rawValue)
                 .appTabTransition()
-                .animation(.smooth(duration: 0.42), value: selectedVisibleSection.rawValue)
+                .animation(.smooth(duration: 0.80), value: selectedVisibleSection.rawValue)
         }
         .navigationSplitViewStyle(.balanced)
     }
