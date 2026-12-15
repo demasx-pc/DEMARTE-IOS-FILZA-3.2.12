@@ -323,10 +323,6 @@ struct AppDataBrowserView: View {
                         Text("\(loadingElapsedSeconds)s")
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
-
-                        Text(language.text("browser.apps_progress", Int64(done), Int64(total)))
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding()
