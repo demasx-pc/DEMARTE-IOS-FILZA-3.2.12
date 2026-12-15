@@ -741,10 +741,10 @@ struct CleanerView: View {
         scanTimerTask = Task { @MainActor in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
-                guard !Task.isCancelled, isScanning, scanID == requestID else { break }
-                scanElapsedSeconds += 1
-                if scanProgress < 0.95 {
-                    scanProgress = min(0.95, scanProgress + 0.03)
+                guard !Task.isCancelled, self.isScanning, self.scanID == requestID else { break }
+                self.scanElapsedSeconds += 1
+                if self.scanProgress < 0.95 {
+                    self.scanProgress = min(0.95, self.scanProgress + 0.03)
                 }
             }
         }
