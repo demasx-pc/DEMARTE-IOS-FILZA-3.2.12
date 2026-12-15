@@ -43,7 +43,7 @@ struct FilesTabSwitcherView: View {
                 Section {
                     ForEach(session.tabs) { tab in
                         Button {
-                            withAnimation(.smooth(duration: 0.40)) {
+                            withAnimation(.smooth(duration: 0.80)) {
                                 session.selectTab(tab.id)
                             }
                             dismiss()
@@ -54,7 +54,7 @@ struct FilesTabSwitcherView: View {
                         .contextMenu { tabActions(tab) }
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button(role: .destructive) {
-                                withAnimation(.smooth(duration: 0.40)) {
+                                withAnimation(.smooth(duration: 0.80)) {
                                     session.closeTab(tab.id)
                                 }
                             } label: {
@@ -80,7 +80,7 @@ struct FilesTabSwitcherView: View {
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button {
-                        withAnimation(.smooth(duration: 0.40)) {
+                        withAnimation(.smooth(duration: 0.80)) {
                             session.openTab()
                         }
                         dismiss()
@@ -147,14 +147,14 @@ struct FilesTabSwitcherView: View {
             Label(language.text("browser.rename_tab"), systemImage: "pencil")
         }
         Button {
-            withAnimation(.smooth(duration: 0.40)) {
+            withAnimation(.smooth(duration: 0.80)) {
                 session.closeOtherTabs(keeping: tab.id)
             }
         } label: {
             Label(language.text("browser.close_other_tabs"), systemImage: "square.on.square.dashed")
         }
         Button(role: .destructive) {
-            withAnimation(.smooth(duration: 0.40)) {
+            withAnimation(.smooth(duration: 0.80)) {
                 session.closeTab(tab.id)
             }
         } label: {
