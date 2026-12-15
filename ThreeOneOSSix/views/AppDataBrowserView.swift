@@ -311,11 +311,39 @@ struct AppDataBrowserView: View {
                             .foregroundStyle(.primary)
                             .multilineTextAlignment(.center)
 
-                        ProgressView(value: min(max(loadingProgress, 0), 1))
-                            .progressViewStyle(.linear)
-                            .tint(AppTheme.accent)
-                            .frame(maxWidth: 260)
-                            .animation(.easeOut(duration: 0.25), value: loadingProgress)
+                        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
+                            let t = reduceMotion ? 0.0 : timeline.date.timeIntervalSinceReferenceDate
+                            let hue = t * 0.22
+                            let neonColors: [Color] = [
+                                Color(hue: hue.truncatingRemainder(dividingBy: 1), saturation: 0.95, brightness: 1.0),
+                                Color(hue: (hue + 0.16).truncatingRemainder(dividingBy: 1), saturation: 0.95, brightness: 1.0),
+                                Color(hue: (hue + 0.32).truncatingRemainder(dividingBy: 1), saturation: 0.95, brightness: 1.0),
+                                Color(hue: (hue + 0.48).truncatingRemainder(dividingBy: 1), saturation: 0.95, brightness: 1.0),
+                            ]
+                            let progress = min(max(loadingProgress, 0), 1)
+                            let barWidth: CGFloat = 260
+
+                            ZStack(alignment: .leading) {
+                                Capsule()
+                                    .fill(Color.white.opacity(0.10))
+                                    .frame(width: barWidth, height: 10)
+
+                                Capsule()
+                                    .fill(
+                                        LinearGradient(
+                                            colors: neonColors,
+                                            startPoint: .leading,
+                                            endPoint: .trailing
+                                        )
+                                    )
+                                    .frame(width: barWidth * progress, height: 10)
+                                    .shadow(color: neonColors[1].opacity(0.85), radius: 8, x: 0, y: 0)
+                                    .shadow(color: neonColors[2].opacity(0.65), radius: 16, x: 0, y: 0)
+                                    .animation(.easeOut(duration: 0.25), value: progress)
+                            }
+                            .frame(width: barWidth, height: 10)
+                            .clipShape(Capsule())
+                        }
 
                         Text("\(Int(min(max(loadingProgress, 0), 1) * 100))% • \(loadingElapsedSeconds)s")
                             .font(.caption.monospacedDigit())
@@ -517,15 +545,16 @@ struct AppDataBrowserView: View {
         let reloadStarted = CFAbsoluteTimeGetCurrent()
         loadingStartedAt = Date()
         loadingElapsedSeconds = 0
-        loadingProgress = 0.05
+        loadingProgress = 0.00
         loadingTimerTask?.cancel()
         loadingTimerTask = Task { @MainActor in
             while !Task.isCancelled {
                 if let loadingStartedAt {
                     let elapsed = Date().timeIntervalSince(loadingStartedAt)
                     loadingElapsedSeconds = Int(elapsed)
-                    // Sobe em tempo real até 92%; conclusão real força 100%.
-                    let timed = min(0.92, (elapsed / 28.0) * 0.92)
+                    // Começa em 0%, sobe em tempo real até 95%.
+                    // Conclusão real força 100%.
+                    let timed = min(0.95, elapsed / 28.0)
                     loadingProgress = max(loadingProgress, timed)
                 }
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
