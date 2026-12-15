@@ -11,6 +11,10 @@ struct AppDataBrowserView: View {
     @State private var unidentifiedApps: [InstalledApp] = []
     @State private var isLoading = false
     @State private var isResolving = false
+    @State private var loadingStartedAt: Date?
+    @State private var loadingElapsedSeconds: Int = 0
+    @State private var loadingTimerTask: Task<Void, Never>?
+    @State private var loadingTitle: String = "Carregando APPS - DEMARTE IOS"
     @State private var searchText = ""
     @State private var errorMessage: String?
     @State private var hasLoaded = false
@@ -142,6 +146,10 @@ struct AppDataBrowserView: View {
                     hasLoaded = true
                     reload()
                 }
+            }
+            .onDisappear {
+                loadingTimerTask?.cancel()
+                loadingTimerTask = nil
             }
             .navigationDestination(for: FileBrowserDestination.self) { destination in
                 if destination.startPath == destination.containerPath {
@@ -294,10 +302,33 @@ struct AppDataBrowserView: View {
         .scrollDismissesKeyboard(.interactively)
         .overlay {
             Group {
-                switch overlayState {
                 case .loading:
-                    ProgressView(language.text("browser.loading"))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    VStack(spacing: 12) {
+                        Text(loadingTitle)
+                            .font(.headline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .multilineTextAlignment(.center)
+
+                        ProgressView()
+                            .progressViewStyle(.linear)
+                            .tint(AppTheme.accent)
+                            .frame(maxWidth: 260)
+
+                        Text(status.message(language: language))
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+
+                        Text("\(loadingElapsedSeconds)s")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+
+                        Text(language.text("browser.apps_progress", Int64(done), Int64(total)))
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding()
                 case .empty:
                     emptyView
                 case .noResults:
@@ -490,6 +521,17 @@ struct AppDataBrowserView: View {
         isResolving = true
         errorMessage = nil
         let reloadStarted = CFAbsoluteTimeGetCurrent()
+        loadingStartedAt = Date()
+        loadingElapsedSeconds = 0
+        loadingTimerTask?.cancel()
+        loadingTimerTask = Task { @MainActor in
+            while !Task.isCancelled {
+                if let loadingStartedAt {
+                    loadingElapsedSeconds = Int(Date().timeIntervalSince(loadingStartedAt))
+                }
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+            }
+        }
         let emptyMessage = language.text("browser.empty")
 
         // Dedicated-thread diagnostics for this scan (WQ watchdog parity).
@@ -734,6 +776,8 @@ struct AppDataBrowserView: View {
                 unidentifiedApps = unidentified
                 isLoading = false
                 isResolving = false
+                loadingTimerTask?.cancel()
+                loadingTimerTask = nil
                 if result.isEmpty {
                     errorMessage = emptyMessage
                 }
