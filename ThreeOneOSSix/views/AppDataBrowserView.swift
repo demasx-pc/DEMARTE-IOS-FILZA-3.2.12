@@ -302,6 +302,7 @@ struct AppDataBrowserView: View {
         .scrollDismissesKeyboard(.interactively)
         .overlay {
             Group {
+                switch overlayState {
                 case .loading:
                     VStack(spacing: 12) {
                         Text(loadingTitle)
