@@ -203,7 +203,7 @@ struct CleanerView: View {
                         .foregroundStyle(Color(red: 0.75, green: 0.35, blue: 1.0))
                 }
                 neonBar(progress: scanProgressValue)
-                Text("\(scanDoneCount)/\(max(1, scanTotalCount)) • \(language.text("cleaner.scanned_count", Int64(records.count)))")
+                Text("\(scanDoneCount)/\(max(1, scanTotalCount)) â€¢ \(language.text("cleaner.scanned_count", Int64(records.count)))")
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
@@ -483,18 +483,17 @@ struct CleanerView: View {
                 if isScanning {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            Text(language.text("scan.title.cleaner"))
-                                .font(.subheadline)
-                            Spacer()
+                            ProgressView()
                             Text(language.text("scan.progress", Int64(scanDoneCount), Int64(max(1, scanTotalCount))))
-                                .font(.caption2.monospacedDigit())
-                                .foregroundStyle(.secondary)
+                                .font(.subheadline)
                         }
                         ProgressView(value: scanProgress)
                             .progressViewStyle(.linear)
                             .tint(AppTheme.accent)
+                        Text("\(scanDoneCount)/\(max(1, scanTotalCount))")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(.secondary)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 6)
                 } else {
                     Image(systemName: "externaldrive.badge.checkmark")
@@ -514,7 +513,6 @@ struct CleanerView: View {
             .padding(.vertical, 24)
         }
     }
-
     private func alert(for alert: CleanerAlert) -> Alert {
         switch alert {
         case .confirmation:
@@ -819,8 +817,8 @@ struct CleanerView: View {
                 }
                 resolvedFilesystemApps = ContainerStore.containersFromFilesystem(token: token) { done, total in
                     DispatchQueue.main.async {
-                        scanDoneCount = done
-                        scanTotalCount = total
+                        scanDoneCount = Int(done)
+                        scanTotalCount = Int(total)
                         scanCoordinator.update(done: done, total: total)
                     }
                 }.map {
@@ -986,7 +984,6 @@ struct CleanerView: View {
     private func sizeText(_ byteCount: Int64) -> String {
         ByteCountFormatter.string(fromByteCount: byteCount, countStyle: .file)
     }
-}
 
 private func neonBar(progress: Double) -> some View {
         GeometryReader { geo in
