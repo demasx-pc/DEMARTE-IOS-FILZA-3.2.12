@@ -203,7 +203,7 @@ struct CleanerView: View {
                         .foregroundStyle(Color(red: 0.75, green: 0.35, blue: 1.0))
                 }
                 neonBar(progress: scanProgressValue)
-                Text("\(scanDoneCount)/\(max(1, scanTotalCount)) â€¢ \(language.text("cleaner.scanned_count", Int64(records.count)))")
+                Text("\(scanDoneCount)/\(max(1, scanTotalCount)) • \(language.text("cleaner.scanned_count", Int64(records.count)))")
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
@@ -487,7 +487,7 @@ struct CleanerView: View {
                             Text(language.text("scan.progress", Int64(scanDoneCount), Int64(max(1, scanTotalCount))))
                                 .font(.subheadline)
                         }
-                        ProgressView(value: scanProgress)
+                        ProgressView(value: scanProgressValue)
                             .progressViewStyle(.linear)
                             .tint(AppTheme.accent)
                         Text("\(scanDoneCount)/\(max(1, scanTotalCount))")
@@ -1058,4 +1058,3 @@ private enum CleanerAlert: Identifiable {
         }
     }
 }
-
