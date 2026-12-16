@@ -8,6 +8,12 @@ struct CleanerView: View {
     @State private var searchText = ""
     @EnvironmentObject private var scanCoordinator: ScanCoordinator
     @State private var sortOrder: CleanerSortOrder = .largestFirst
+    @State private var scanDoneCount: Int = 0
+    @State private var scanTotalCount: Int = 0
+    @State private var cleanDoneCount: Int = 0
+    @State private var cleanTotalCount: Int = 0
+    @State private var cleaningElapsedSeconds: Int = 0
+    @State private var cleaningTimerTask: Task<Void, Never>?
     @State private var isScanning = false
     @State private var isCleaning = false
     @State private var scannedAppCount = 0
@@ -50,7 +56,24 @@ struct CleanerView: View {
             stableID: { $0.id }
         )
     }
+    
+    private var scanProgressValue: Double {
+        guard scanTotalCount > 0 else { return 0 }
+        return min(1, Double(scanDoneCount) / Double(scanTotalCount))
+    }
 
+    private var scanPercent: Int {
+        Int((scanProgressValue * 100).rounded())
+    }
+
+    private var cleanProgressValue: Double {
+        guard cleanTotalCount > 0 else { return 0 }
+        return min(1, Double(cleanDoneCount) / Double(cleanTotalCount))
+    }
+
+    private var cleanPercent: Int {
+        Int((cleanProgressValue * 100).rounded())
+    }
     private var visibleBundleIDs: [String] {
         filteredRecords.filter(\.isIdentified).map(\.id)
     }
@@ -168,17 +191,21 @@ struct CleanerView: View {
 
     private var loadingSection: some View {
         Section {
-            HStack(spacing: 10) {
-                ProgressView()
-                    .controlSize(.small)
-                Text(language.text(
-                    "cleaner.loading_count",
-                    Int64(scannedAppCount),
-                    Int64(records.count)
-                ))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                Spacer()
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text(language.text("cleaner.loading_more"))
+                        .font(.subheadline)
+                    Spacer()
+                    Text("\(scanPercent)%")
+                        .font(.caption.monospacedDigit().weight(.bold))
+                        .foregroundStyle(Color(red: 0.75, green: 0.35, blue: 1.0))
+                }
+                neonBar(progress: scanProgressValue)
+                Text("\(scanDoneCount)/\(max(1, scanTotalCount)) • \(language.text("cleaner.scanned_count", Int64(records.count)))")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
             }
             .padding(.vertical, 4)
         }
@@ -401,31 +428,52 @@ struct CleanerView: View {
     }
 
     private var cleanAction: some View {
-        Button {
-            activeAlert = .confirmation
-        } label: {
-            HStack(spacing: 8) {
-                if isCleaning {
-                    ProgressView()
-                        .tint(.white)
-                } else {
-                    Image(systemName: "trash")
+        VStack(alignment: .leading, spacing: 10) {
+            Button {
+                activeAlert = .confirmation
+            } label: {
+                HStack(spacing: 8) {
+                    if isCleaning {
+                        ProgressView()
+                            .tint(.white)
+                    } else {
+                        Image(systemName: "trash")
+                    }
+                    Text(
+                        isCleaning
+                            ? (cleaningProgressText.isEmpty
+                                ? language.text("cleaner.cleaning")
+                                : cleaningProgressText)
+                            : language.text("cleaner.clean_button", sizeText(selectedBytes))
+                    )
+                    .fontWeight(.semibold)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                 }
-                Text(
-                    isCleaning
-                        ? (cleaningProgressText.isEmpty
-                            ? language.text("cleaner.cleaning")
-                            : cleaningProgressText)
-                        : language.text("cleaner.clean_button", sizeText(selectedBytes))
-                )
-                .fontWeight(.semibold)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .frame(maxWidth: .infinity, minHeight: 44)
+            .buttonStyle(.borderedProminent)
+            .disabled(selectedBundleIDs.isEmpty || isBusy)
+
+            if isCleaning {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("\(cleanPercent)%")
+                            .font(.caption.monospacedDigit().weight(.semibold))
+                            .foregroundStyle(Color(red: 0.75, green: 0.35, blue: 1.0))
+                        Spacer()
+                        Text("\(cleaningElapsedSeconds)s")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    neonBar(progress: cleanProgressValue)
+                    Text("\(cleanDoneCount)/\(max(1, cleanTotalCount))")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.top, 2)
+            }
         }
-        .buttonStyle(.borderedProminent)
-        .disabled(selectedBundleIDs.isEmpty || isBusy)
         .padding(.vertical, 4)
     }
 
@@ -433,19 +481,32 @@ struct CleanerView: View {
         Section {
             VStack(spacing: 12) {
                 if isScanning {
-                    ProgressView()
-                    Text(language.text("cleaner.scanning"))
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            ProgressView()
+                            Spacer()
+                            Text("\(scanPercent)%")
+                                .font(.headline.monospacedDigit())
+                                .foregroundStyle(.purple)
+                        }
+                        Text(language.text("cleaner.scanning"))
+                            .font(.headline)
+                        neonBar(progress: scanProgressValue)
+                        Text("\(scanDoneCount)/\(max(1, scanTotalCount))")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                        Text(language.text("cleaner.scanned_count", Int64(scannedAppCount)))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    Image(systemName: "externaldrive.badge.checkmark")
+                        .font(.system(size: 44))
+                        .foregroundStyle(.secondary)
+                    Text(language.text("cleaner.no_apps"))
                         .font(.headline)
                     Text(language.text("cleaner.scanned_count", Int64(scannedAppCount)))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Image(systemName: "checkmark.circle")
-                        .font(.system(size: AppTheme.emptyIconSize, weight: .light))
-                        .foregroundStyle(.secondary)
-                    Text(language.text("cleaner.empty_title"))
-                        .font(.headline)
-                    Text(language.text("cleaner.empty_message"))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     Button(language.text("cleaner.scan_again")) { reload(refreshLaunchServices: true) }
@@ -453,11 +514,6 @@ struct CleanerView: View {
                         .controlSize(.large)
                 }
             }
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 32)
-        }
-    }
 
     private func alert(for alert: CleanerAlert) -> Alert {
         switch alert {
@@ -753,6 +809,8 @@ struct CleanerView: View {
             if catalogApps.isEmpty {
                 let token = ScanToken()
                 DispatchQueue.main.async {
+                    scanDoneCount = 0
+                    scanTotalCount = 0
                     scanCoordinator.begin(
                         title: language.text("scan.title.cleaner"),
                         message: language.text("scan.message.cleaner"),
@@ -761,6 +819,8 @@ struct CleanerView: View {
                 }
                 resolvedFilesystemApps = ContainerStore.containersFromFilesystem(token: token) { done, total in
                     DispatchQueue.main.async {
+                        scanDoneCount = done
+                        scanTotalCount = total
                         scanCoordinator.update(done: done, total: total)
                     }
                 }.map {
@@ -812,6 +872,10 @@ struct CleanerView: View {
         guard !selectedRecords.isEmpty else { return }
         isCleaning = true
         cleaningProgressText = ""
+        cleanDoneCount = 0
+        cleanTotalCount = selectedRecords.count
+        cleaningElapsedSeconds = 0
+        startCleaningTimer()
 
         DispatchQueue.global(qos: .userInitiated).async {
             var updatedUsage: [String: LimitedCleanerUsage] = [:]
@@ -829,7 +893,7 @@ struct CleanerView: View {
                 // Throttled per-app progress: the clean of many large apps
                 // takes minutes; a bare spinner read as "hung".
                 let now = Date()
-                if now.timeIntervalSince(lastProgressPublish) >= 0.5 {
+                if now.timeIntervalSince(lastProgressPublish) >= 0.5 || processedIndex == totalSelected {
                     lastProgressPublish = now
                     let progressText = language.text(
                         "cleaner.progress",
@@ -838,6 +902,8 @@ struct CleanerView: View {
                     )
                     DispatchQueue.main.async {
                         cleaningProgressText = progressText
+                        cleanDoneCount = processedIndex
+                        cleanTotalCount = totalSelected
                     }
                 }
                 // The scan already resolved the exact container. Re-resolving
@@ -909,6 +975,9 @@ struct CleanerView: View {
                     feature: "cleaner",
                     "apps=\(historyEntry.cleanedAppCount) freed=\(historyEntry.totalFreedBytes)"
                 )
+                stopCleaningTimer()
+                cleanDoneCount = totalSelected
+                cleanTotalCount = totalSelected
                 isCleaning = false
                 activeAlert = .result(message: resultMessage)
             }
@@ -928,6 +997,51 @@ private struct CleanerAppRecord: Identifiable {
     var isIdentified: Bool {
         ContainerPresentationPolicy.isIdentified(bundleID: app.bundleID)
     }
+ private func neonBar(progress: Double) -> some View {
+        GeometryReader { geo in
+            let width = geo.size.width
+            let p = min(1, max(0, progress))
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.white.opacity(0.10))
+                Capsule()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.62, green: 0.22, blue: 1.0),
+                                Color(red: 0.78, green: 0.32, blue: 1.0),
+                                Color(red: 0.45, green: 0.85, blue: 1.0)
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .frame(width: p <= 0 ? 0 : max(width * 0.02, width * p))
+                    .shadow(color: Color.purple.opacity(0.95), radius: 10)
+                    .shadow(color: Color(red: 0.75, green: 0.35, blue: 1.0).opacity(0.9), radius: 18)
+                    .shadow(color: Color.cyan.opacity(0.45), radius: 6)
+                    .animation(.easeOut(duration: 0.2), value: p)
+            }
+        }
+        .frame(height: 10)
+    }
+
+    private func startCleaningTimer() {
+        cleaningTimerTask?.cancel()
+        cleaningElapsedSeconds = 0
+        cleaningTimerTask = Task { @MainActor in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                guard !Task.isCancelled else { break }
+                cleaningElapsedSeconds += 1
+            }
+        }
+    }
+
+    private func stopCleaningTimer() {
+        cleaningTimerTask?.cancel()
+        cleaningTimerTask = nil
+    }   
 }
 
 private enum CleanerAlert: Identifiable {
