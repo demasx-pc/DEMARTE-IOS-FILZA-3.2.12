@@ -483,23 +483,19 @@ struct CleanerView: View {
                 if isScanning {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            ProgressView()
+                            Text(language.text("scan.title.cleaner"))
+                                .font(.subheadline)
                             Spacer()
-                            Text("\(scanPercent)%")
-                                .font(.headline.monospacedDigit())
-                                .foregroundStyle(.purple)
+                            Text(language.text("scan.progress", Int64(scanDoneCount), Int64(max(1, scanTotalCount))))
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(.secondary)
                         }
-                        Text(language.text("cleaner.scanning"))
-                            .font(.headline)
-                        neonBar(progress: scanProgressValue)
-                        Text("\(scanDoneCount)/\(max(1, scanTotalCount))")
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                        Text(language.text("cleaner.scanned_count", Int64(scannedAppCount)))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                        ProgressView(value: scanProgress)
+                            .progressViewStyle(.linear)
+                            .tint(AppTheme.accent)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 6)
                 } else {
                     Image(systemName: "externaldrive.badge.checkmark")
                         .font(.system(size: 44))
@@ -511,11 +507,12 @@ struct CleanerView: View {
                         .foregroundStyle(.secondary)
                     Button(language.text("cleaner.scan_again")) { reload(refreshLaunchServices: true) }
                         .buttonStyle(.bordered)
+                }
             }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 24)
         }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 24)
     }
 
     private func alert(for alert: CleanerAlert) -> Alert {
