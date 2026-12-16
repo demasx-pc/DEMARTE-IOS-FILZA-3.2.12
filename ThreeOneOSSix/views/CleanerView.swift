@@ -511,9 +511,12 @@ struct CleanerView: View {
                         .foregroundStyle(.secondary)
                     Button(language.text("cleaner.scan_again")) { reload(refreshLaunchServices: true) }
                         .buttonStyle(.bordered)
-                        .controlSize(.large)
-                }
             }
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 24)
+    }
 
     private func alert(for alert: CleanerAlert) -> Alert {
         switch alert {
@@ -983,21 +986,12 @@ struct CleanerView: View {
             }
         }
     }
-
     private func sizeText(_ byteCount: Int64) -> String {
         ByteCountFormatter.string(fromByteCount: byteCount, countStyle: .file)
     }
 }
 
-private struct CleanerAppRecord: Identifiable {
-    let app: InstalledApp
-    let usage: LimitedCleanerUsage
-
-    var id: String { app.bundleID }
-    var isIdentified: Bool {
-        ContainerPresentationPolicy.isIdentified(bundleID: app.bundleID)
-    }
- private func neonBar(progress: Double) -> some View {
+private func neonBar(progress: Double) -> some View {
         GeometryReader { geo in
             let width = geo.size.width
             let p = min(1, max(0, progress))
@@ -1041,7 +1035,18 @@ private struct CleanerAppRecord: Identifiable {
     private func stopCleaningTimer() {
         cleaningTimerTask?.cancel()
         cleaningTimerTask = nil
-    }   
+    }
+}
+
+private struct CleanerAppRecord: Identifiable {
+    let app: InstalledApp
+    let usage: LimitedCleanerUsage
+
+    var id: String { app.bundleID }
+
+    var isIdentified: Bool {
+        ContainerPresentationPolicy.isIdentified(bundleID: app.bundleID)
+    }
 }
 
 private enum CleanerAlert: Identifiable {
