@@ -56,15 +56,6 @@ struct CleanerView: View {
             stableID: { $0.id }
         )
     }
-    
-    private var scanProgressValue: Double {
-        guard scanTotalCount > 0 else { return 0 }
-        return min(1, Double(scanDoneCount) / Double(scanTotalCount))
-    }
-
-    private var scanPercent: Int {
-        Int((scanProgressValue * 100).rounded())
-    }
 
     private var cleanProgressValue: Double {
         guard cleanTotalCount > 0 else { return 0 }
@@ -191,21 +182,11 @@ struct CleanerView: View {
 
     private var loadingSection: some View {
         Section {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    ProgressView()
-                        .controlSize(.small)
-                    Text(language.text("cleaner.loading_more"))
-                        .font(.subheadline)
-                    Spacer()
-                    Text("\(scanPercent)%")
-                        .font(.caption.monospacedDigit().weight(.bold))
-                        .foregroundStyle(Color(red: 0.75, green: 0.35, blue: 1.0))
-                }
-                neonBar(progress: scanProgressValue)
-                Text("\(scanDoneCount)/\(max(1, scanTotalCount)) • \(language.text("cleaner.scanned_count", Int64(records.count)))")
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                ProgressView()
+                    .controlSize(.small)
+                Text(language.text("cleaner.loading_more"))
+                    .font(.subheadline)
             }
             .padding(.vertical, 4)
         }
@@ -481,18 +462,11 @@ struct CleanerView: View {
         Section {
             VStack(spacing: 12) {
                 if isScanning {
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            ProgressView()
-                            Text(language.text("scan.progress", Int64(scanDoneCount), Int64(max(1, scanTotalCount))))
-                                .font(.subheadline)
-                        }
-                        ProgressView(value: scanProgressValue)
-                            .progressViewStyle(.linear)
-                            .tint(AppTheme.accent)
-                        Text("\(scanDoneCount)/\(max(1, scanTotalCount))")
-                            .font(.caption2.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                    VStack(spacing: 10) {
+                        ProgressView()
+                            .controlSize(.large)
+                        Text(language.text("cleaner.scanning"))
+                            .font(.headline)
                     }
                     .padding(.vertical, 6)
                 } else {
