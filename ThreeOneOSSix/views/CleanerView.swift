@@ -185,7 +185,7 @@ struct CleanerView: View {
             HStack(spacing: 10) {
                 ProgressView()
                     .controlSize(.small)
-                Text(language.text("cleaner.loading_more"))
+                Text(language.text("DEMARTE IOS, ESTÁ VERIFICANDO..."))
                     .font(.subheadline)
             }
             .padding(.vertical, 4)
