@@ -735,90 +735,105 @@ struct LightningTransitionOverlay: View {
 
     @State private var flashOpacity: Double = 0
     @State private var boltOpacity: Double = 0
-    @State private var boltScale: CGFloat = 0.7
-    @State private var boltY: CGFloat = -40
+    @State private var boltScale: CGFloat = 1.0
+    @State private var boltY: CGFloat = -520
     @State private var glowOpacity: Double = 0
     @State private var shake: CGFloat = 0
+    @State private var strikeProgress: CGFloat = 0.0
 
     var body: some View {
         ZStack {
+            // Flash roxo de fundo
             RadialGradient(
                 colors: [
-                    Color(red: 0.75, green: 0.35, blue: 1.0).opacity(0.95),
-                    Color(red: 0.35, green: 0.0, blue: 0.75).opacity(0.55),
+                    Color(red: 0.75, green: 0.35, blue: 1.0).opacity(0.90),
+                    Color(red: 0.35, green: 0.0, blue: 0.75).opacity(0.45),
                     Color.black.opacity(0.0)
                 ],
-                center: .center,
+                center: .top,
                 startRadius: 10,
-                endRadius: 520
+                endRadius: 700
             )
             .opacity(flashOpacity)
             .ignoresSafeArea()
 
+            // Brilho de impacto (aparece quando "cai")
             Circle()
                 .fill(
                     RadialGradient(
                         colors: [
-                            Color.white.opacity(0.9),
-                            Color(red: 0.7, green: 0.3, blue: 1.0).opacity(0.8),
+                            Color.white.opacity(0.95),
+                            Color(red: 0.75, green: 0.35, blue: 1.0).opacity(0.75),
                             Color.clear
                         ],
                         center: .center,
                         startRadius: 0,
-                        endRadius: 180
+                        endRadius: 220
                     )
                 )
-                .frame(width: 320, height: 320)
-                .blur(radius: 10)
+                .frame(width: 360, height: 360)
+                .blur(radius: 12)
+                .offset(y: 120)
                 .opacity(glowOpacity)
                 .blendMode(.screen)
 
+            // Raio principal (caindo)
             LightningBoltShape()
                 .fill(
                     LinearGradient(
                         colors: [
                             Color.white,
-                            Color(red: 0.85, green: 0.55, blue: 1.0),
-                            Color(red: 0.55, green: 0.1, blue: 1.0)
+                            Color(red: 0.88, green: 0.62, blue: 1.0),
+                            Color(red: 0.58, green: 0.12, blue: 1.0)
                         ],
                         startPoint: .top,
                         endPoint: .bottom
                     )
                 )
-                .frame(width: 180, height: 420)
+                .frame(width: 170, height: 520)
                 .shadow(color: Color(red: 0.75, green: 0.25, blue: 1.0).opacity(0.95), radius: 18)
                 .shadow(color: Color.white.opacity(0.9), radius: 6)
                 .overlay(
                     LightningBoltShape()
                         .stroke(Color.white.opacity(0.95), lineWidth: 2)
-                        .blur(radius: 0.5)
+                        .blur(radius: 0.4)
                 )
-                .scaleEffect(boltScale)
+                // revela de cima pra baixo (não entra completo)
+                .mask(
+                    VStack(spacing: 0) {
+                        Rectangle()
+                            .frame(height: 520 * strikeProgress)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(height: 520)
+                )
+                .scaleEffect(x: 1.0, y: boltScale, anchor: .top)
                 .offset(y: boltY)
                 .opacity(boltOpacity)
                 .blendMode(.screen)
 
-            Group {
-                LightningBoltShape()
-                    .fill(Color(red: 0.8, green: 0.45, blue: 1.0).opacity(0.9))
-                    .frame(width: 90, height: 220)
-                    .offset(x: -110, y: -60)
-                    .rotationEffect(.degrees(-12))
-                    .blur(radius: 0.5)
+            // Rastro/clarão vertical
+            RoundedRectangle(cornerRadius: 30, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.0),
+                            Color(red: 0.8, green: 0.5, blue: 1.0).opacity(0.55),
+                            Color.white.opacity(0.0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: 60, height: 420)
+                .blur(radius: 10)
+                .offset(y: boltY - 40)
+                .opacity(boltOpacity * 0.7)
+                .blendMode(.screen)
 
-                LightningBoltShape()
-                    .fill(Color(red: 0.8, green: 0.45, blue: 1.0).opacity(0.9))
-                    .frame(width: 80, height: 200)
-                    .offset(x: 120, y: 40)
-                    .rotationEffect(.degrees(14))
-                    .blur(radius: 0.5)
-            }
-            .shadow(color: Color.purple.opacity(0.9), radius: 12)
-            .opacity(boltOpacity * 0.75)
-            .blendMode(.screen)
-
+            // Flash branco rápido (impacto)
             Color.white
-                .opacity(glowOpacity * 0.35)
+                .opacity(glowOpacity * 0.28)
                 .ignoresSafeArea()
                 .blendMode(.screen)
         }
@@ -831,10 +846,12 @@ struct LightningTransitionOverlay: View {
 
     private func play() {
         if reduceMotion {
-            flashOpacity = 0.35
+            flashOpacity = 0.25
             boltOpacity = 1
-            glowOpacity = 0.4
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+            glowOpacity = 0.25
+            strikeProgress = 1
+            boltY = -40
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
                 withAnimation(.easeOut(duration: 0.2)) {
                     flashOpacity = 0
                     boltOpacity = 0
@@ -845,45 +862,71 @@ struct LightningTransitionOverlay: View {
             return
         }
 
+        // reset
         flashOpacity = 0
         boltOpacity = 0
-        boltScale = 0.7
-        boltY = -40
+        boltScale = 1.0
+        boltY = -520
         glowOpacity = 0
         shake = 0
+        strikeProgress = 0.0
 
-        withAnimation(.easeOut(duration: 0.06)) {
-            flashOpacity = 0.85
-            glowOpacity = 1.0
+        // começa a cair (aparece só a ponta)
+        withAnimation(.easeIn(duration: 0.08)) {
+            flashOpacity = 0.35
             boltOpacity = 1.0
-            boltScale = 1.05
-            boltY = 0
+            strikeProgress = 0.18
+            boltY = -320
         }
 
-        withAnimation(.linear(duration: 0.05).repeatCount(4, autoreverses: true)) {
-            shake = 8
-        }
-
+        // queda principal (desce e revela o corpo)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
-            withAnimation(.easeOut(duration: 0.12)) {
-                boltScale = 1.0
-                shake = 0
+            withAnimation(.easeIn(duration: 0.16)) {
+                strikeProgress = 1.0
+                boltY = 40
+                flashOpacity = 0.75
             }
         }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
+        // impacto
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
+            withAnimation(.easeOut(duration: 0.06)) {
+                glowOpacity = 1.0
+                flashOpacity = 0.9
+                boltScale = 1.02
+            }
+            withAnimation(.linear(duration: 0.04).repeatCount(4, autoreverses: true)) {
+                shake = 7
+            }
+        }
+
+        // settle pós-impacto
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.30) {
+            withAnimation(.easeOut(duration: 0.12)) {
+                shake = 0
+                boltScale = 1.0
+                glowOpacity = 0.35
+            }
+        }
+
+        // some
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) {
             withAnimation(.easeOut(duration: 0.35)) {
                 flashOpacity = 0
                 boltOpacity = 0
                 glowOpacity = 0
-                boltScale = 1.08
+                boltY = 120
+                strikeProgress = 1.0
             }
         }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.75) {
+        // desliga overlay
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.82) {
             isActive = false
-            boltScale = 0.7
-            boltY = -40
+            boltY = -520
+            strikeProgress = 0.0
+            boltScale = 1.0
+            shake = 0
         }
     }
 }
