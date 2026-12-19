@@ -174,13 +174,18 @@ struct SandboxDiagnosticsView: View {
         }
     }
 
-    /// Repair path for the "all containers unidentified" state: the App
+    /// Repair path for the "all containers unidentified" state. The App
     /// Group's Library/Caches is put back to a plain folder (nothing deleted),
-    /// then the probe runs again so the user sees the result immediately.
+    /// and every cached worse_query token is dropped before the probe runs.
+    /// The token drop is the part that was missing: resetting the on-disk swap
+    /// alone leaves the poisoned LRU alive, so the next grant reproduces -8/-6.
     private func runReset() {
         resetRunning = true
         resetSummary = nil
         DispatchQueue.global(qos: .userInitiated).async {
+            // Drop tokens first: a re-grant during the reset must not pick up
+            // the entry that could not open the target.
+            SandboxAccess.invalidateWorseQueryCache()
             let ok = worse_query_reset_access_cache()
             SandboxAccess.invalidateProbeCache()
             let result = SandboxAccess.probe()
