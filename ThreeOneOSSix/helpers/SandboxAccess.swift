@@ -181,7 +181,7 @@ enum SandboxAccess {
     private static let repairLock = NSLock()
     private static var lastRepairAt: Date = .distantPast
     private static let repairInterval: TimeInterval = 60
-
+    private static var lastDiskPurgeAt: Date = .distantPast
     /// Repairs the App Group's access cache at most once a minute. Returns
     /// true when it was reset, so the caller can retry the grant immediately.
     @discardableResult
@@ -226,6 +226,11 @@ enum SandboxAccess {
         probeCacheLock.lock()
         probeCache = nil
         probeCacheLock.unlock()
+        let now = Date()
+        if now.timeIntervalSince(lastDiskPurgeAt) >= 30 {
+            lastDiskPurgeAt = now
+            purgeWorseQueryDiskCache()
+        }
         return resetAccessCacheForGrantRecovery()
     }
 
@@ -294,42 +299,30 @@ enum SandboxAccess {
     
     /// Hard purge of worse_query persistent state on disk.
     /// Removes cached tokens/handles/index files so the next grant is minted
-    /// fresh. Safe: only deletes cache artifacts, never app data or game files.
+    /// fresh. Safe: only deletes cache/temp artifacts, never app data or game files.
     static func purgeWorseQueryDiskCache() {
         let fm = FileManager.default
         var roots: [URL] = []
 
-        // App Group caches (where worse_query swap/cache commonly lives)
         if let group = appGroup,
            let container = fm.containerURL(forSecurityApplicationGroupIdentifier: group) {
             roots.append(container.appendingPathComponent("Library/Caches", isDirectory: true))
-            roots.append(container.appendingPathComponent("Library", isDirectory: true))
             roots.append(container.appendingPathComponent("tmp", isDirectory: true))
         }
-
-        // App's own sandbox caches/tmp (fallback storage)
         if let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask).first {
             roots.append(caches)
             roots.append(caches.deletingLastPathComponent().appendingPathComponent("tmp", isDirectory: true))
         }
         roots.append(URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true))
 
-        let names = ["worse_query", "worse-query", "wq_cache", "wqcache", "grant_cache", "sandbox_cache"]
-        let exts  = ["cache", "db", "plist", "json", "dat", "bin", "sqlite", "sqlite3", "wal", "shm"]
-
         for root in roots {
             guard let items = try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { continue }
             for url in items {
-                let name = url.lastPathComponent.lowercased()
-                let matchesName = names.contains(where: { name.contains($0) })
-                let matchesExt  = exts.contains(url.pathExtension.lowercased())
-                guard matchesName || (matchesExt && name.contains("wq")) else { continue }
                 try? fm.removeItem(at: url)
                 log("sandbox: purged cache artifact \(url.lastPathComponent)")
             }
         }
 
-        // Also drop any in-memory preference pointing at stale token/index
         let ud = UserDefaults.standard
         for key in ud.dictionaryRepresentation().keys {
             let k = key.lowercased()
