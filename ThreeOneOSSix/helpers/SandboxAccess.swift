@@ -222,17 +222,17 @@ enum SandboxAccess {
     /// the target with it. The cached entry then reproduces -8 on every grant,
     /// which is why the failure appears only after the cache has warmed up.
     private static func recoverFromTokenFailure() -> Bool {
-        worse_query_forget_all()
-        probeCacheLock.lock()
-        probeCache = nil
-        probeCacheLock.unlock()
-        let now = Date()
-        if now.timeIntervalSince(lastDiskPurgeAt) >= 30 {
-            lastDiskPurgeAt = now
-            purgeWorseQueryDiskCache()
-        }
-        return resetAccessCacheForGrantRecovery()
+    worse_query_forget_all()
+    probeCacheLock.lock()
+    probeCache = nil
+    probeCacheLock.unlock()
+    let now = Date()
+    if now.timeIntervalSince(lastDiskPurgeAt) >= 30 {
+        lastDiskPurgeAt = now
+        purgeWorseQueryDiskCache()
     }
+    return resetAccessCacheForGrantRecovery()
+}
 
     static func grant(path: String, writable: Bool = false) -> Int64 {
         let clean = path.hasSuffix("/") && path.count > 1 ? String(path.dropLast()) : path
@@ -301,39 +301,38 @@ enum SandboxAccess {
     /// Removes cached tokens/handles/index files so the next grant is minted
     /// fresh. Safe: only deletes cache/temp artifacts, never app data or game files.
     static func purgeWorseQueryDiskCache() {
-        let fm = FileManager.default
-        var roots: [URL] = []
+    let fm = FileManager.default
+    var roots: [URL] = []
 
-        if let group = appGroup,
-           let container = fm.containerURL(forSecurityApplicationGroupIdentifier: group) {
-            roots.append(container.appendingPathComponent("Library/Caches", isDirectory: true))
-            roots.append(container.appendingPathComponent("Library", isDirectory: true))
-            roots.append(container.appendingPathComponent("tmp", isDirectory: true))
-        }
-        if let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask).first {
-            roots.append(caches)
-            roots.append(caches.deletingLastPathComponent().appendingPathComponent("tmp", isDirectory: true))
-        }
-        roots.append(URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true))
-
-        for root in roots {
-            guard let items = try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey]) else { continue }
-            for url in items {
-                try? fm.removeItem(at: url)
-                log("sandbox: purged cache artifact \(url.lastPathComponent)")
-            }
-        }
-
-        let ud = UserDefaults.standard
-        for key in ud.dictionaryRepresentation().keys {
-            let k = key.lowercased()
-            if k.contains("worse_query") || k.contains("wq_") || k.contains("sandbox_grant") || k.contains("grant_cache") || k.contains("wqtokensatisfies") {
-                ud.removeObject(forKey: key)
-                log("sandbox: removed pref \(key)")
-            }
-        }
-        ud.synchronize()
+    if let group = appGroup,
+       let container = fm.containerURL(forSecurityApplicationGroupIdentifier: group) {
+        roots.append(container.appendingPathComponent("Library/Caches", isDirectory: true))
+        roots.append(container.appendingPathComponent("Library", isDirectory: true))
+        roots.append(container.appendingPathComponent("tmp", isDirectory: true))
     }
+    if let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask).first {
+        roots.append(caches)
+        roots.append(caches.deletingLastPathComponent().appendingPathComponent("tmp", isDirectory: true))
+    }
+    roots.append(URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true))
+
+    for root in roots {
+        guard let items = try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey]) else { continue }
+        for url in items {
+            try? fm.removeItem(at: url)
+            log("sandbox: purged cache artifact \(url.lastPathComponent)")
+        }
+    }
+
+    let ud = UserDefaults.standard
+    for key in ud.dictionaryRepresentation().keys {
+        let k = key.lowercased()
+        if k.contains("worse_query") || k.contains("wq_") || k.contains("sandbox_grant") || k.contains("grant_cache") || k.contains("wqtokensatisfies") {
+            ud.removeObject(forKey: key)
+        }
+    }
+    ud.synchronize()
+}
 
     /// Grant → body → on EPERM/EACCES drop the token cache, re-grant and
     /// retry the body exactly once (spec D-05). Backend split:
