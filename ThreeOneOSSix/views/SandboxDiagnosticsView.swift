@@ -192,7 +192,7 @@ struct SandboxDiagnosticsView: View {
             // 4) Drop probe cache
             SandboxAccess.invalidateProbeCache()
             // 5) Fresh probe
-            let result = SandboxAccess.probe(force: true)
+            let result = SandboxAccess.probe()
             DispatchQueue.main.async {
                 resetSummary = language.text(
                     ok ? "sandbox.diag.reset_ok" : "sandbox.diag.reset_failed"
