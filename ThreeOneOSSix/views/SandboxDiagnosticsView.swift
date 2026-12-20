@@ -183,15 +183,7 @@ struct SandboxDiagnosticsView: View {
         resetRunning = true
         resetSummary = nil
         DispatchQueue.global(qos: .userInitiated).async {
-            // 1) Drop in-memory token cache
-            SandboxAccess.invalidateWorseQueryCache()
-            // 2) Reset App Group Caches swap state (on-disk)
-            let ok = worse_query_reset_access_cache()
-            // 3) Purge worse_query persistent caches on disk (tokens/handles/index)
-            SandboxAccess.purgeWorseQueryDiskCache()
-            // 4) Drop probe cache
-            SandboxAccess.invalidateProbeCache()
-            // 5) Fresh probe
+            let ok = SandboxAccess.fullResetAccessCache()
             let result = SandboxAccess.probe()
             DispatchQueue.main.async {
                 resetSummary = language.text(
