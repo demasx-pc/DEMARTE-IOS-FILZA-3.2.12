@@ -183,12 +183,16 @@ struct SandboxDiagnosticsView: View {
         resetRunning = true
         resetSummary = nil
         DispatchQueue.global(qos: .userInitiated).async {
-            // Drop tokens first: a re-grant during the reset must not pick up
-            // the entry that could not open the target.
+            // 1) Drop in-memory token cache
             SandboxAccess.invalidateWorseQueryCache()
+            // 2) Reset App Group Caches swap state (on-disk)
             let ok = worse_query_reset_access_cache()
+            // 3) Purge worse_query persistent caches on disk (tokens/handles/index)
+            SandboxAccess.purgeWorseQueryDiskCache()
+            // 4) Drop probe cache
             SandboxAccess.invalidateProbeCache()
-            let result = SandboxAccess.probe()
+            // 5) Fresh probe
+            let result = SandboxAccess.probe(force: true)
             DispatchQueue.main.async {
                 resetSummary = language.text(
                     ok ? "sandbox.diag.reset_ok" : "sandbox.diag.reset_failed"
