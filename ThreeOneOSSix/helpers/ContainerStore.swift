@@ -1076,7 +1076,31 @@ enum ContainerStore {
 
     static func grantContainerAccess(_ containerPath: String) -> Int64 {
         guard requiresSandboxGrant else { return -1 }
-        return SandboxAccess.grant(path: containerPath)
+        let handle = SandboxAccess.grant(path: containerPath)
+        if handle >= 0 { return handle }
+
+        // Some iOS 26/27 builds deny token issuance for third-party
+        // /Data/Application/<UUID> roots but still allow a child path.
+        // Try common child targets before giving up.
+        guard containerPath.contains("/Containers/Data/Application/") else { return handle }
+        let fm = FileManager.default
+        let preferred = ["Documents", "Library", "Library/Preferences", "Library/Caches", "tmp"]
+        var candidates: [String] = preferred.map { (containerPath as NSString).appendingPathComponent($0) }
+        if let names = try? fm.contentsOfDirectory(atPath: containerPath) {
+            for name in names where !preferred.contains(name) {
+                candidates.append((containerPath as NSString).appendingPathComponent(name))
+            }
+        }
+        for p in candidates {
+            var isDir: ObjCBool = false
+            guard fm.fileExists(atPath: p, isDirectory: &isDir), isDir.boolValue else { continue }
+            let h = SandboxAccess.grant(path: p)
+            if h >= 0 {
+                log("browser: granted fallback child \(p) for container \(containerPath) -> \(h)")
+                return h
+            }
+        }
+        return handle
     }
 
     private static let filesystemContainerCacheLock = NSLock()
