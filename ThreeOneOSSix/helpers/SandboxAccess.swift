@@ -301,38 +301,60 @@ enum SandboxAccess {
     /// Removes cached tokens/handles/index files so the next grant is minted
     /// fresh. Safe: only deletes cache/temp artifacts, never app data or game files.
     static func purgeWorseQueryDiskCache() {
-    let fm = FileManager.default
-    var roots: [URL] = []
+        let fm = FileManager.default
+        var roots: [URL] = []
 
-    if let group = appGroup,
-       let container = fm.containerURL(forSecurityApplicationGroupIdentifier: group) {
-        roots.append(container.appendingPathComponent("Library/Caches", isDirectory: true))
-        roots.append(container.appendingPathComponent("Library", isDirectory: true))
-        roots.append(container.appendingPathComponent("tmp", isDirectory: true))
-    }
-    if let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask).first {
-        roots.append(caches)
-        roots.append(caches.deletingLastPathComponent().appendingPathComponent("tmp", isDirectory: true))
-    }
-    roots.append(URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true))
-
-    for root in roots {
-        guard let items = try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey]) else { continue }
-        for url in items {
-            try? fm.removeItem(at: url)
-            log("sandbox: purged cache artifact \(url.lastPathComponent)")
+        if let group = appGroup,
+           let container = fm.containerURL(forSecurityApplicationGroupIdentifier: group) {
+            roots.append(container.appendingPathComponent("Library/Caches", isDirectory: true))
+            roots.append(container.appendingPathComponent("Library", isDirectory: true))
+            roots.append(container.appendingPathComponent("tmp", isDirectory: true))
+            roots.append(container)
         }
+        if let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask).first {
+            roots.append(caches)
+            roots.append(caches.deletingLastPathComponent().appendingPathComponent("tmp", isDirectory: true))
+        }
+        roots.append(URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true))
+
+        for root in roots {
+            guard let items = try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { continue }
+            for url in items {
+                let name = url.lastPathComponent.lowercased()
+                let shouldDelete = name.contains("wq") || name.contains("worse") || name.contains("grant_cache") || name.contains("sandbox_grant")
+                    || root.lastPathComponent == "Caches" || root.lastPathComponent == "tmp"
+                if shouldDelete {
+                    try? fm.removeItem(at: url)
+                    log("sandbox: purged cache artifact \(url.lastPathComponent)")
+                }
+            }
+        }
+
+        let ud = UserDefaults.standard
+        for key in ud.dictionaryRepresentation().keys {
+            let k = key.lowercased()
+            if k.contains("worse_query") || k.contains("wq") || k.contains("sandbox_grant") || k.contains("grant_cache") || k.contains("preferredqueryflags") {
+                ud.removeObject(forKey: key)
+                log("sandbox: removed pref \(key)")
+            }
+        }
+        ud.synchronize()
     }
 
-    let ud = UserDefaults.standard
-    for key in ud.dictionaryRepresentation().keys {
-        let k = key.lowercased()
-        if k.contains("worse_query") || k.contains("wq_") || k.contains("sandbox_grant") || k.contains("grant_cache") || k.contains("wqtokensatisfies") {
-            ud.removeObject(forKey: key)
-        }
+    /// Full manual reset: purge on-disk state + drop tokens + reset C swap + invalidate caches.
+    static func fullResetAccessCache() -> Bool {
+        guard backend == .worseQuery else { return true }
+        worse_query_forget_all()
+        probeCacheLock.lock(); probeCache = nil; probeCacheLock.unlock()
+        purgeWorseQueryDiskCache()
+        let ok = worse_query_reset_access_cache()
+        worse_query_forget_all()
+        worse_query_invalidate_caches()
+        purgeWorseQueryDiskCache()
+        invalidateProbeCache()
+        log("sandbox: full reset access cache ok=\(ok)")
+        return ok
     }
-    ud.synchronize()
-}
 
     /// Grant → body → on EPERM/EACCES drop the token cache, re-grant and
     /// retry the body exactly once (spec D-05). Backend split:
