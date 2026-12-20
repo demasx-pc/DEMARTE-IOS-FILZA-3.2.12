@@ -307,7 +307,9 @@ enum SandboxAccess {
         if let group = appGroup,
            let container = fm.containerURL(forSecurityApplicationGroupIdentifier: group) {
             roots.append(container.appendingPathComponent("Library/Caches", isDirectory: true))
+            roots.append(container.appendingPathComponent("Library", isDirectory: true))
             roots.append(container.appendingPathComponent("tmp", isDirectory: true))
+            roots.append(container)
         }
         if let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask).first {
             roots.append(caches)
@@ -315,11 +317,17 @@ enum SandboxAccess {
         }
         roots.append(URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true))
 
+        let names = ["worse_query", "worse-query", "wq_cache", "wqcache", "grant_cache", "sandbox_cache", "token", "index", "map"]
         for root in roots {
             guard let items = try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { continue }
             for url in items {
-                try? fm.removeItem(at: url)
-                log("sandbox: purged cache artifact \(url.lastPathComponent)")
+                let name = url.lastPathComponent.lowercased()
+                let isCacheDir = root.lastPathComponent == "Caches" || root.lastPathComponent == "tmp"
+                let shouldDelete = isCacheDir || names.contains(where: { name.contains($0) })
+                if shouldDelete {
+                    try? fm.removeItem(at: url)
+                    log("sandbox: purged cache artifact \(url.lastPathComponent)")
+                }
             }
         }
 
@@ -328,7 +336,6 @@ enum SandboxAccess {
             let k = key.lowercased()
             if k.contains("worse_query") || k.contains("wq_") || k.contains("sandbox_grant") || k.contains("grant_cache") {
                 ud.removeObject(forKey: key)
-                log("sandbox: removed pref \(key)")
             }
         }
         ud.synchronize()
