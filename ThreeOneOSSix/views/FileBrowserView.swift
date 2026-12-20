@@ -1518,15 +1518,26 @@ struct FileBrowserView: View {
                 if handle < 0 {
                     handle = ContainerStore.grantContainerAccess(grantPath)
                     log("filebrowser: traversal grant container=\(grantPath) start=\(path) -> \(handle)")
+                    // Some iOS 26/27 builds deny token issuance for third-party
+                    // /Data/Application/<UUID> roots but allow a child path
+                    // (e.g. Documents). Retry the actual target path before
+                    // surfacing failure.
+                    if handle < 0, grantPath != path {
+                        let retry = ContainerStore.grantContainerAccess(path)
+                        log("filebrowser: traversal grant fallback start=\(path) -> \(retry)")
+                        if retry >= 0 { handle = retry }
+                    }
                     // Surface the failure on the diagnostics banner (spec
                     // F-01); the record itself is already in the ring via
                     // SandboxAccess.grant. Banner state lives on the main
                     // thread, so hop before touching @State. A stale
                     // attributed message is dropped so the banner shows the
                     // current grant failure's detail.
-                    DispatchQueue.main.async {
-                        transferFailedMessage = nil
-                        grantBannerDismissed = false
+                    if handle < 0 {
+                        DispatchQueue.main.async {
+                            transferFailedMessage = nil
+                            grantBannerDismissed = false
+                        }
                     }
                 }
             }
