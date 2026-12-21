@@ -1514,6 +1514,7 @@ struct FileBrowserView: View {
                     handle = MCMActivateContainer(2, targetBundleID, false, &activationError)
                     let detail = activationError.map { String($0) } ?? "none"
                     log("filebrowser: MCM activate \(targetBundleID) -> \(handle), detail=\(detail)")
+                    SandboxDiagnostics.record(code: handle, path: grantPath, backend: "mcm")
                 }
                 if handle < 0 {
                     handle = ContainerStore.grantContainerAccess(grantPath)
