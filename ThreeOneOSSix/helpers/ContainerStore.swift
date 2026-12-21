@@ -1079,26 +1079,33 @@ enum ContainerStore {
         let handle = SandboxAccess.grant(path: containerPath)
         if handle >= 0 { return handle }
 
-        // Some iOS 26/27 builds deny token issuance for third-party
-        // /Data/Application/<UUID> roots but still allow a child path.
-        // Try common child targets before giving up.
-        guard containerPath.contains("/Containers/Data/Application/") else { return handle }
+        // Some iOS 26/27 builds refuse token issuance for third-party
+        // Data/Application container roots (-6) while allowing a child path.
+        // Retry with common subpaths so Documents/Library access still works.
+        // Do NOT gate on fileExists: on hardened builds stat() fails before grant.
+        guard handle == -6, containerPath.contains("/Containers/Data/Application/") else { return handle }
+
         let fm = FileManager.default
-        let preferred = ["Documents", "Library", "Library/Preferences", "Library/Caches", "tmp"]
-        var candidates: [String] = preferred.map { (containerPath as NSString).appendingPathComponent($0) }
+        var candidates: [String] = []
+        let preferred = ["Documents", "Library", "Library/Preferences", "Library/Caches", "tmp", "SystemData"]
+        for name in preferred {
+            candidates.append((containerPath as NSString).appendingPathComponent(name))
+        }
+        // Also try real child directories when listing is possible.
         if let names = try? fm.contentsOfDirectory(atPath: containerPath) {
-            for name in names where !preferred.contains(name) {
-                candidates.append((containerPath as NSString).appendingPathComponent(name))
+            for name in names.sorted() where !name.hasPrefix(".") {
+                let p = (containerPath as NSString).appendingPathComponent(name)
+                var isDir: ObjCBool = false
+                if fm.fileExists(atPath: p, isDirectory: &isDir), isDir.boolValue, !candidates.contains(p) {
+                    candidates.append(p)
+                }
             }
         }
-        for p in candidates {
-            var isDir: ObjCBool = false
-            guard fm.fileExists(atPath: p, isDirectory: &isDir), isDir.boolValue else { continue }
-            let h = SandboxAccess.grant(path: p)
-            if h >= 0 {
-                log("browser: granted fallback child \(p) for container \(containerPath) -> \(h)")
-                return h
-            }
+
+        for candidate in candidates {
+            let h = SandboxAccess.grant(path: candidate)
+            log("grantContainerAccess: fallback \(candidate) -> \(h)")
+            if h >= 0 { return h }
         }
         return handle
     }
