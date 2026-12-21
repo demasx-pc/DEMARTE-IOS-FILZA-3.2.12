@@ -1119,8 +1119,12 @@ enum ContainerStore {
         for candidate in ([containerPath] + candidates) {
             for (groupID, isGroup) in badQueryAttempts {
                 var pathC = candidate.utf8CString.map { Int8($0) }
-                let gid = groupID
-                let bh = bad_query(&pathC, true, gid, isGroup)
+                let bh: Int64
+                if var gidC = groupID?.utf8CString.map({ Int8($0) }) {
+                    bh = bad_query(&pathC, true, &gidC, isGroup)
+                } else {
+                    bh = bad_query(&pathC, true, nil, isGroup)
+                }
                 log("grantContainerAccess: bad_query fallback group=\(isGroup) \(candidate) -> \(bh)")
                 SandboxDiagnostics.record(code: bh, path: candidate, backend: "bad_query")
                 if bh >= 0 { return bh }
@@ -1137,7 +1141,12 @@ enum ContainerStore {
             log("grantContainerAccess: post-reset retry \(candidate) -> \(rh)")
             if rh >= 0 { return rh }
             var pathC = candidate.utf8CString.map { Int8($0) }
-            let bh = bad_query(&pathC, true, SandboxAccess.appGroup, true)
+            let bh: Int64
+            if var gidC = SandboxAccess.appGroup?.utf8CString.map({ Int8($0) }) {
+                bh = bad_query(&pathC, true, &gidC, true)
+            } else {
+                bh = bad_query(&pathC, true, nil, true)
+            }
             if bh >= 0 { return bh }
         }
         return handle
