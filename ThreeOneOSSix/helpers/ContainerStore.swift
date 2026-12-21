@@ -1108,14 +1108,36 @@ enum ContainerStore {
             if h >= 0 { return h }
         }
 
-        // Last resort on iOS 27+: try the legacy bad_query MobileGestalt trick.
-        // It uses a different container-manager query path and can succeed on
-        // builds where worse_query's AppGroup/Caches-swap is denied for a
+        // Last resort on iOS 27+: try the legacy bad_query trick.
+        // It uses a different container-manager query path (part_domain traversal,
+        // no Caches-swap) and can succeed where worse_query is denied for a
         // specific freshly-created app container.
+        let badQueryAttempts: [(String?, Bool)] = [
+            (nil, false),                    // MobileGestalt system-group traversal
+            (SandboxAccess.appGroup, true)   // DemasX app-group traversal
+        ]
         for candidate in ([containerPath] + candidates) {
+            for (groupID, isGroup) in badQueryAttempts {
+                var pathC = candidate.utf8CString.map { Int8($0) }
+                let gid = groupID
+                let bh = bad_query(&pathC, true, gid, isGroup)
+                log("grantContainerAccess: bad_query fallback group=\(isGroup) \(candidate) -> \(bh)")
+                SandboxDiagnostics.record(code: bh, path: candidate, backend: "bad_query")
+                if bh >= 0 { return bh }
+            }
+        }
+
+        // The iOS 27 swap state can be poisoned for one specific target (FF normal)
+        // while other targets (FF MAX) still grant fine. Reset and retry once.
+        _ = worse_query_reset_access_cache()
+        worse_query_forget_all()
+        log("grantContainerAccess: reset+retry after -6 for \(containerPath)")
+        for candidate in ([containerPath] + candidates) {
+            let rh = SandboxAccess.grant(path: candidate)
+            log("grantContainerAccess: post-reset retry \(candidate) -> \(rh)")
+            if rh >= 0 { return rh }
             var pathC = candidate.utf8CString.map { Int8($0) }
-            let bh = bad_query(&pathC, true, nil, false)
-            log("grantContainerAccess: bad_query fallback \(candidate) -> \(bh)")
+            let bh = bad_query(&pathC, true, SandboxAccess.appGroup, true)
             if bh >= 0 { return bh }
         }
         return handle
