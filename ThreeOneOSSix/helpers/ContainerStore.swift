@@ -1107,6 +1107,17 @@ enum ContainerStore {
             log("grantContainerAccess: fallback \(candidate) -> \(h)")
             if h >= 0 { return h }
         }
+
+        // Last resort on iOS 27+: try the legacy bad_query MobileGestalt trick.
+        // It uses a different container-manager query path and can succeed on
+        // builds where worse_query's AppGroup/Caches-swap is denied for a
+        // specific freshly-created app container.
+        for candidate in ([containerPath] + candidates) {
+            var pathC = candidate.utf8CString.map { Int8($0) }
+            let bh = bad_query(&pathC, true, nil, false)
+            log("grantContainerAccess: bad_query fallback \(candidate) -> \(bh)")
+            if bh >= 0 { return bh }
+        }
         return handle
     }
 
