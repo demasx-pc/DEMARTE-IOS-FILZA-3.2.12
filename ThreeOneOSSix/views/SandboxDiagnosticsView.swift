@@ -178,12 +178,19 @@ struct SandboxDiagnosticsView: View {
     /// Group's Library/Caches is put back to a plain folder (nothing deleted),
     /// and every cached worse_query token is dropped before the probe runs.
     /// The token drop is the part that was missing: resetting the on-disk swap
-    /// alone leaves the poisoned LRU alive, so the next grant reproduces -8/-6.
+    /// alone leaves the poisoned LRU alive, so the next grant reproduces -8.
+    /// Also clears container/LaunchServices caches so a reinstalled app gets a
+    /// fresh container UUID resolution instead of a stale cached path.
     private func runReset() {
         resetRunning = true
         resetSummary = nil
         DispatchQueue.global(qos: .userInitiated).async {
-            let ok = SandboxAccess.fullResetAccessCache()
+            // Drop tokens first: a re-grant during the reset must not pick up
+            // the entry that could not open the target.
+            SandboxAccess.invalidateWorseQueryCache()
+            let ok = worse_query_reset_access_cache()
+            SandboxAccess.invalidateProbeCache()
+            ContainerStore.refreshLaunchServicesSnapshot()
             let result = SandboxAccess.probe()
             DispatchQueue.main.async {
                 resetSummary = language.text(
