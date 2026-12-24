@@ -1,0 +1,77 @@
+workflows:
+  ios-unsigned:
+    name: Build unsigned IPA (3106)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+      vars:
+        XCODE_PROJECT: "ThreeOneOSSix.xcodeproj"
+        XCODE_SCHEME: "3106"
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+        - pattern: "3106"
+          include: true
+          source: true
+    scripts:
+      - name: Show Xcode and scheme
+        script: |
+          xcodebuild -version
+          xcodebuild -list -project "$XCODE_PROJECT"
+
+      - name: Make scripts executable
+        script: chmod +x Tests/*.sh scripts/*.sh
+
+      - name: Policy tests
+        script: bash Tests/run_policy_tests.sh
+
+      - name: Build (unsigned)
+        script: |
+          xcodebuild -project "$XCODE_PROJECT" -scheme "$XCODE_SCHEME" \
+            -configuration Release -sdk iphoneos \
+            -derivedDataPath "$CM_BUILD_DIR/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA
+        script: |
+          APP="$CM_BUILD_DIR/DerivedData/Build/Products/Release-iphoneos/3106.app"
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist")
+          BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist")
+          mkdir -p "$CM_BUILD_DIR/Payload"
+          cp -R "$APP" "$CM_BUILD_DIR/Payload/"
+          cd "$CM_BUILD_DIR"
+          zip -qry "3106-${VERSION}-unsigned.ipa" Payload
+          shasum -a 256 "3106-${VERSION}-unsigned.ipa"
+          echo "IPA_VERSION=${VERSION}"
+          echo "IPA_BUILD=${BUILD}"
+
+      - name: Verify artifact matches source
+        script: |
+          APP="$CM_BUILD_DIR/DerivedData/Build/Products/Release-iphoneos/3106.app"
+          SENTINEL=$(grep -rhoE '"[A-Za-z0-9_./=-]{16,}"' ThreeOneOSSix --include='*.swift' | head -1 | tr -d '"')
+          if [[ -z "$SENTINEL" ]]; then
+            echo "FAIL: no >=16 byte source sentinel found" >&2
+            exit 1
+          fi
+          COUNT=$(strings "$APP/3106" | grep -cF "$SENTINEL" || true)
+          if [[ "$COUNT" -lt 1 ]]; then
+            echo "FAIL: release artifact missing source sentinel '$SENTINEL'" >&2
+            exit 1
+          fi
+          echo "artifact sentinel OK (sentinel=$SENTINEL count=$COUNT)"
+
+    artifacts:
+      - "$CM_BUILD_DIR/3106-*-unsigned.ipa"
+    publishing:
+      email:
+        recipients:
+          - "seu-email@exemplo.com"
+        notify:
+          success: true
+          failure: true
