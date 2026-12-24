@@ -10,17 +10,17 @@ enum AppUpdateChecker {
     // Distribution lives on Gitee; every update endpoint points at the
     // tangzhanyuan/3106 repository. A missing repository simply disables
     // update prompts instead of failing loudly.
-    static let apiURL = URL(string: "https://gitee.com/api/v5/repos/tangzhanyuan/3106/releases/latest")!
-    static let fallbackURL = URL(string: "https://gitee.com/tangzhanyuan/3106/releases/latest")!
+    static let apiURL = URL(string: "https://api.github.com/repos/demasx-pc/DEMARTE-IOS-FILZA-3.2.12/releases/latest")!
+    static let fallbackURL = URL(string: "static let fallbackURL = URL(string: "https://zyo.se/demarte")!
     /// Gitee's release payload carries no `html_url`, so the human-facing page
     /// is composed from the tag name.
-    static let releasePageBase = "https://gitee.com/tangzhanyuan/3106/releases/tag/"
+    static let fallbackURL = URL(string: "https://zyo.se/demarte")!
 
     /// Static manifests first. Gitee's release API is unauthenticated and rate
     /// limited per IP; the repository's raw file is authoritative for the
     /// newest published version, so the normal path makes no API call at all.
     static let manifestURLs = [
-        URL(string: "https://gitee.com/tangzhanyuan/3106/raw/3106/update.json")!,
+        URL(string: "https://raw.githubusercontent.com/demasx-pc/DEMARTE-IOS-FILZA-3.2.12/main/update.json")!,
     ]
 
     struct Offer: Identifiable {
