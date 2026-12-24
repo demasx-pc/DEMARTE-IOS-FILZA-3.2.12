@@ -12,7 +12,6 @@ struct AppDataBrowserView: View {
     @State private var isLoading = false
     @State private var isResolving = false
     @State private var loadingStartedAt: Date?
-    @State private var loadingElapsedSeconds: Int = 0
     @State private var loadingTimerTask: Task<Void, Never>?
     @State private var loadingTitle: String = "Carregando app's - DEMARTE IOS"
     @State private var loadingProgress: Double = 0
@@ -197,6 +196,14 @@ struct AppDataBrowserView: View {
 
     private var appRows: some View {
         List {
+            if overlayState == .loading {
+                Section {
+                    loadingCard
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 40, leading: 16, bottom: 24, trailing: 16))
+                }
+            }
             if let workspaceURL {
                 Section(language.text("browser.workspace")) {
                     let workspaceDestination = FileBrowserDestination(
@@ -305,62 +312,7 @@ struct AppDataBrowserView: View {
             Group {
                 switch overlayState {
                 case .loading:
-                    let progress = min(max(loadingProgress, 0), 1)
-                    let neonPurple = Color(red: 0.74, green: 0.43, blue: 1.00)   // roxo neon claro
-                    let neonPurpleSoft = Color(red: 0.86, green: 0.66, blue: 1.00)
-
-                    VStack(spacing: 14) {
-                        Text(loadingTitle)
-                            .font(.headline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .multilineTextAlignment(.center)
-
-                        ZStack(alignment: .leading) {
-                            Capsule()
-                                .fill(Color.white.opacity(0.10))
-                                .overlay(
-                                    Capsule().stroke(Color.white.opacity(0.08), lineWidth: 1)
-                                )
-
-                            GeometryReader { geo in
-                                let w = geo.size.width * progress
-                                ZStack(alignment: .leading) {
-                                    Capsule()
-                                        .fill(
-                                            LinearGradient(
-                                                colors: [neonPurpleSoft, neonPurple, Color(red: 0.62, green: 0.28, blue: 1.00)],
-                                                startPoint: .leading,
-                                                endPoint: .trailing
-                                            )
-                                        )
-                                        .frame(width: max(w, progress > 0 ? 10 : 0))
-                                        .shadow(color: neonPurple.opacity(0.95), radius: 10, x: 0, y: 0)
-                                        .shadow(color: neonPurpleSoft.opacity(0.75), radius: 18, x: 0, y: 0)
-
-                                    // brilho de ponta (moderno)
-                                    if progress > 0.02 {
-                                        Circle()
-                                            .fill(Color.white.opacity(0.95))
-                                            .frame(width: 8, height: 8)
-                                            .blur(radius: 0.5)
-                                            .shadow(color: neonPurpleSoft, radius: 8)
-                                            .offset(x: max(w - 10, 0))
-                                    }
-                                }
-                            }
-                            .clipShape(Capsule())
-                        }
-                        .frame(height: 12)
-                        .frame(maxWidth: 280)
-                        .animation(.easeOut(duration: 0.20), value: progress)
-
-                        Text("\(Int(progress * 100))%")
-                            .font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit())
-                            .foregroundStyle(neonPurpleSoft)
-                            .shadow(color: neonPurple.opacity(0.55), radius: 8)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding()
+                    EmptyView() // loading fica dentro da List para rolar junto
                 case .empty:
                     emptyView
                 case .noResults:
@@ -372,6 +324,104 @@ struct AppDataBrowserView: View {
             .transition(.opacity)
             .animation(interfaceAnimation, value: overlayState)
         }
+    }
+
+    private var loadingCard: some View {
+        let progress = min(max(loadingProgress, 0), 1)
+        let neonPink = Color(red: 1.00, green: 0.20, blue: 0.92)      // rosa neon forte
+        let neonPurple = Color(red: 0.62, green: 0.18, blue: 1.00)    // roxo neon forte
+        let neonViolet = Color(red: 0.82, green: 0.45, blue: 1.00)    // violeta claro neon
+        let barHeight: CGFloat = 18
+
+        return VStack(spacing: 16) {
+            Text(loadingTitle)
+                .font(.headline.weight(.bold))
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.black.opacity(0.35))
+                    .overlay(
+                        Capsule().stroke(
+                            LinearGradient(
+                                colors: [neonPink.opacity(0.65), neonPurple.opacity(0.65)],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            ),
+                            lineWidth: 1
+                        )
+                    )
+
+                GeometryReader { geo in
+                    let w = geo.size.width * progress
+                    ZStack(alignment: .leading) {
+                        Capsule()
+                            .fill(
+                                LinearGradient(
+                                    colors: [neonPink, neonPurple, neonViolet, neonPink],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                            .frame(width: max(w, progress > 0 ? barHeight : 0))
+                            .shadow(color: neonPink.opacity(0.95), radius: 10, x: 0, y: 0)
+                            .shadow(color: neonPurple.opacity(0.90), radius: 20, x: 0, y: 0)
+                            .shadow(color: neonViolet.opacity(0.75), radius: 30, x: 0, y: 0)
+
+                        Capsule()
+                            .fill(
+                                LinearGradient(
+                                    colors: [Color.white.opacity(0.55), Color.white.opacity(0.05)],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                            .frame(width: max(w, progress > 0 ? barHeight : 0), height: barHeight * 0.45)
+                            .padding(.horizontal, 2)
+                            .offset(y: -barHeight * 0.18)
+
+                        if progress > 0.02 {
+                            Circle()
+                                .fill(Color.white)
+                                .frame(width: barHeight * 0.55, height: barHeight * 0.55)
+                                .blur(radius: 1)
+                                .shadow(color: neonPink, radius: 10)
+                                .shadow(color: .white, radius: 6)
+                                .offset(x: max(w - barHeight * 0.7, 0))
+                        }
+                    }
+                }
+                .clipShape(Capsule())
+            }
+            .frame(height: barHeight)
+            .frame(maxWidth: .infinity)
+
+            Text("\(Int(progress * 100))%")
+                .font(.system(size: 22, weight: .heavy, design: .rounded).monospacedDigit())
+                .foregroundStyle(Color(red: 0.96, green: 0.72, blue: 1.00))
+                .shadow(color: neonPink.opacity(0.95), radius: 10)
+                .shadow(color: neonPurple.opacity(0.85), radius: 18)
+        }
+        .padding(.vertical, 18)
+        .padding(.horizontal, 16)
+        .background(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(Color.black.opacity(0.28))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .stroke(
+                            LinearGradient(
+                                colors: [neonPink.opacity(0.85), neonPurple.opacity(0.65), neonViolet.opacity(0.85)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1
+                        )
+                )
+                .shadow(color: neonPurple.opacity(0.40), radius: 18, x: 0, y: 8)
+        )
+        .animation(.easeOut(duration: 0.20), value: progress)
     }
 
     private func unidentifiedAppRow(_ app: InstalledApp) -> some View {
@@ -554,20 +604,18 @@ struct AppDataBrowserView: View {
         errorMessage = nil
         let reloadStarted = CFAbsoluteTimeGetCurrent()
         loadingStartedAt = Date()
-        loadingElapsedSeconds = 0
         loadingProgress = 0.00
         loadingTimerTask?.cancel()
         loadingTimerTask = Task { @MainActor in
             while !Task.isCancelled {
                 if let loadingStartedAt {
                     let elapsed = Date().timeIntervalSince(loadingStartedAt)
-                    loadingElapsedSeconds = Int(elapsed)
-                    // Começa em 0%, sobe em tempo real até 95%.
-                    // Conclusão real força 100%.
-                    let timed = min(0.95, elapsed / 28.0)
+                    // Tempo real: sobe suave e contínuo até 99%; 100% só quando concluir de verdade.
+                    let x = min(elapsed / 14.0, 1.0)
+                    let timed = min(0.99, 1.0 - pow(1.0 - x, 3.0))
                     loadingProgress = max(loadingProgress, timed)
                 }
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                try? await Task.sleep(nanoseconds: 100_000_000) // atualiza a cada 0.1s
             }
         }
         let emptyMessage = language.text("browser.empty")
