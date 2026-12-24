@@ -89,7 +89,10 @@ struct AppDataBrowserView: View {
         let total = apps.count + unidentifiedApps.count
         let filtered = filteredApps.count + filteredUnidentifiedApps.count
         if (isLoading || isResolving) && total == 0 { return .loading }
-        if total == 0 { return .empty }
+        if total == 0 {
+            if isLoading || isResolving { return .loading }
+            return .empty
+        }
         if filtered == 0 { return .noResults }
         return .none
     }
@@ -610,11 +613,15 @@ struct AppDataBrowserView: View {
             while !Task.isCancelled {
                 if let loadingStartedAt {
                     let elapsed = Date().timeIntervalSince(loadingStartedAt)
-                    // Tempo real: sobe suave e contínuo até 99%; 100% só quando concluir de verdade.
-                    let x = min(elapsed / 14.0, 1.0)
+                    // Progresso em tempo real: sobe contínuo e desacelera perto do fim.
+                    // 100% só no término real (bloco final).
+                    let x = min(max(elapsed / 60.0, 0), 1)
                     let inv = 1.0 - x
-                    let timed = min(0.99, 1.0 - (inv * inv * inv))
-                    loadingProgress = max(loadingProgress, timed)
+                    let eased = 1.0 - (inv * inv * inv)
+                    let timed = min(0.99, eased * 0.99)
+                    if loadingProgress < timed {
+                        loadingProgress = timed
+                    }
                 }
                 try? await Task.sleep(nanoseconds: 100_000_000) // atualiza a cada 0.1s
             }
@@ -864,13 +871,13 @@ struct AppDataBrowserView: View {
             }
 
             DispatchQueue.main.async {
+                loadingTimerTask?.cancel()
+                loadingTimerTask = nil
                 apps = identified
                 unidentifiedApps = unidentified
                 loadingProgress = 1.0
                 isLoading = false
                 isResolving = false
-                loadingTimerTask?.cancel()
-                loadingTimerTask = nil
                 if result.isEmpty {
                     errorMessage = emptyMessage
                 }
