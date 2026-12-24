@@ -305,49 +305,59 @@ struct AppDataBrowserView: View {
             Group {
                 switch overlayState {
                 case .loading:
-                    VStack(spacing: 12) {
+                    let progress = min(max(loadingProgress, 0), 1)
+                    let neonPurple = Color(red: 0.74, green: 0.43, blue: 1.00)   // roxo neon claro
+                    let neonPurpleSoft = Color(red: 0.86, green: 0.66, blue: 1.00)
+
+                    VStack(spacing: 14) {
                         Text(loadingTitle)
                             .font(.headline.weight(.semibold))
                             .foregroundStyle(.primary)
                             .multilineTextAlignment(.center)
 
-                        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
-                            let t = reduceMotion ? 0.0 : timeline.date.timeIntervalSinceReferenceDate
-                            let hue = t * 0.22
-                            let neonColors: [Color] = [
-                                Color(hue: hue.truncatingRemainder(dividingBy: 1), saturation: 0.95, brightness: 1.0),
-                                Color(hue: (hue + 0.16).truncatingRemainder(dividingBy: 1), saturation: 0.95, brightness: 1.0),
-                                Color(hue: (hue + 0.32).truncatingRemainder(dividingBy: 1), saturation: 0.95, brightness: 1.0),
-                                Color(hue: (hue + 0.48).truncatingRemainder(dividingBy: 1), saturation: 0.95, brightness: 1.0),
-                            ]
-                            let progress = min(max(loadingProgress, 0), 1)
-                            let barWidth: CGFloat = 260
+                        ZStack(alignment: .leading) {
+                            Capsule()
+                                .fill(Color.white.opacity(0.10))
+                                .overlay(
+                                    Capsule().stroke(Color.white.opacity(0.08), lineWidth: 1)
+                                )
 
-                            ZStack(alignment: .leading) {
-                                Capsule()
-                                    .fill(Color.white.opacity(0.10))
-                                    .frame(width: barWidth, height: 10)
-
-                                Capsule()
-                                    .fill(
-                                        LinearGradient(
-                                            colors: neonColors,
-                                            startPoint: .leading,
-                                            endPoint: .trailing
+                            GeometryReader { geo in
+                                let w = geo.size.width * progress
+                                ZStack(alignment: .leading) {
+                                    Capsule()
+                                        .fill(
+                                            LinearGradient(
+                                                colors: [neonPurpleSoft, neonPurple, Color(red: 0.62, green: 0.28, blue: 1.00)],
+                                                startPoint: .leading,
+                                                endPoint: .trailing
+                                            )
                                         )
-                                    )
-                                    .frame(width: barWidth * progress, height: 10)
-                                    .shadow(color: neonColors[1].opacity(0.85), radius: 8, x: 0, y: 0)
-                                    .shadow(color: neonColors[2].opacity(0.65), radius: 16, x: 0, y: 0)
-                                    .animation(.easeOut(duration: 0.25), value: progress)
+                                        .frame(width: max(w, progress > 0 ? 10 : 0))
+                                        .shadow(color: neonPurple.opacity(0.95), radius: 10, x: 0, y: 0)
+                                        .shadow(color: neonPurpleSoft.opacity(0.75), radius: 18, x: 0, y: 0)
+
+                                    // brilho de ponta (moderno)
+                                    if progress > 0.02 {
+                                        Circle()
+                                            .fill(Color.white.opacity(0.95))
+                                            .frame(width: 8, height: 8)
+                                            .blur(radius: 0.5)
+                                            .shadow(color: neonPurpleSoft, radius: 8)
+                                            .offset(x: max(w - 10, 0))
+                                    }
+                                }
                             }
-                            .frame(width: barWidth, height: 10)
                             .clipShape(Capsule())
                         }
+                        .frame(height: 12)
+                        .frame(maxWidth: 280)
+                        .animation(.easeOut(duration: 0.20), value: progress)
 
-                        Text("\(Int(min(max(loadingProgress, 0), 1) * 100))% • \(loadingElapsedSeconds)s")
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                        Text("\(Int(progress * 100))%")
+                            .font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit())
+                            .foregroundStyle(neonPurpleSoft)
+                            .shadow(color: neonPurple.opacity(0.55), radius: 8)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding()
@@ -362,7 +372,6 @@ struct AppDataBrowserView: View {
             .transition(.opacity)
             .animation(interfaceAnimation, value: overlayState)
         }
-    }
 
     private func unidentifiedAppRow(_ app: InstalledApp) -> some View {
         HStack(spacing: 10) {
