@@ -372,6 +372,7 @@ struct AppDataBrowserView: View {
             .transition(.opacity)
             .animation(interfaceAnimation, value: overlayState)
         }
+    }
 
     private func unidentifiedAppRow(_ app: InstalledApp) -> some View {
         HStack(spacing: 10) {
