@@ -11,10 +11,9 @@ enum AppUpdateChecker {
     // tangzhanyuan/3106 repository. A missing repository simply disables
     // update prompts instead of failing loudly.
     static let apiURL = URL(string: "https://api.github.com/repos/demasx-pc/DEMARTE-IOS-FILZA-3.2.12/releases/latest")!
-    static let fallbackURL = URL(string: "static let fallbackURL = URL(string: "https://zyo.se/demarte")!
-    /// Gitee's release payload carries no `html_url`, so the human-facing page
-    /// is composed from the tag name.
     static let fallbackURL = URL(string: "https://zyo.se/demarte")!
+    /// Release page fallback composed from the tag name.
+    static let releasePageBase = "https://zyo.se/"
 
     /// Static manifests first. Gitee's release API is unauthenticated and rate
     /// limited per IP; the repository's raw file is authoritative for the
