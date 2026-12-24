@@ -612,7 +612,8 @@ struct AppDataBrowserView: View {
                     let elapsed = Date().timeIntervalSince(loadingStartedAt)
                     // Tempo real: sobe suave e contínuo até 99%; 100% só quando concluir de verdade.
                     let x = min(elapsed / 14.0, 1.0)
-                    let timed = min(0.99, 1.0 - pow(1.0 - x, 3.0))
+                    let inv = 1.0 - x
+                    let timed = min(0.99, 1.0 - (inv * inv * inv))
                     loadingProgress = max(loadingProgress, timed)
                 }
                 try? await Task.sleep(nanoseconds: 100_000_000) // atualiza a cada 0.1s
